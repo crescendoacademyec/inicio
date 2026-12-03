@@ -168,7 +168,9 @@
     .crescendo-score-follow-layer{position:absolute;inset:0 auto auto 0;z-index:8;pointer-events:none;overflow:visible}
     .crescendo-score-follow-line{position:absolute;width:2.5px;min-height:24px;background:#2f66ff;box-shadow:0 0 5px rgba(47,102,255,.5);border-radius:2px;pointer-events:none}
     .osmd-cursor{visibility:hidden!important}
-    .crescendo-score-source-credit{position:absolute;top:12px;right:26px;z-index:7;max-width:70%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#161616;background:rgba(255,255,255,.94);padding:1px 3px;border-radius:2px;font:14px/1.2 Georgia,'Times New Roman',serif;pointer-events:none;text-align:right}
+    #scorePlayControls{z-index:1000!important;isolation:isolate}
+    #osmdContainer{position:relative;z-index:0}
+    .crescendo-score-source-credit{position:absolute;top:96px;right:26px;z-index:2;max-width:70%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#161616;background:rgba(255,255,255,.94);padding:1px 3px;border-radius:2px;font:14px/1.2 Georgia,'Times New Roman',serif;pointer-events:none;text-align:right}
     .score-play-controls #scoreZoomInBtn svg,.score-play-controls #scoreZoomOutBtn svg{width:19px;height:19px;margin:-3px;stroke:currentColor;stroke-width:2.5;fill:none;overflow:visible;flex:none}
     .crescendo-score-countdown{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;pointer-events:none;overflow:hidden;background:radial-gradient(circle,rgba(255,253,248,.92) 0,rgba(255,253,248,.54) 88px,rgba(255,253,248,0) 190px)}
     .crescendo-score-countdown[hidden]{display:none}
