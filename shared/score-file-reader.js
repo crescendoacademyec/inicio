@@ -189,6 +189,52 @@
   return {content:'<?xml version="1.0" encoding="UTF-8"?>'+el('score-partwise',el('work',word('work-title',title))+el('identification',(composer?word('creator',text(composer),{type:'composer'}):'')+(rights?word('rights',rights):'')+el('encoding',word('software','Crescendo · importador MEI'))+(playbackRoute?el('miscellaneous',word('miscellaneous-field',JSON.stringify(playbackRoute),{name:'crescendo:measure-route'})):''))+partList+parts,{version:'4.0'}),format:'mei',soundOffset:[...offsets][0]||0,noteCount,restCount,warnings,playbackRoute};
  }
  function convert(xml,Parser){const doc=parseXML(xml,Parser),name=tag(doc.documentElement);if(name==='mei')return convertElement(doc.documentElement);if(!['score-partwise','score-timewise'].includes(name))throw Error('El XML no contiene una partitura MEI o MusicXML.');return {content:xml,format:'musicxml',soundOffset:null,warnings:[]};}
+ function normalizeDuplicateTabStaves(xml,positionForMidi,Parser=globalThis.DOMParser){
+  // Crescendo marks its generated TAB as a duplicate. Rebuild only that view from
+  // the canonical staff pitch, matching Editor import; independent authored TABs stay untouched.
+  if(typeof xml!=='string'||typeof positionForMidi!=='function')return xml;
+  const doc=parseXML(xml,Parser),mapNode=doc.querySelector('miscellaneous-field[name="crescendo:tab-staves"]');if(!mapNode)return xml;
+  let tabMap;try{tabMap=JSON.parse(text(mapNode));}catch{return xml;}
+  const parts=children(doc.documentElement).filter(node=>tag(node)==='part');let changed=false;
+  for(const part of parts){
+   const partId=attr(part,'id')||'P1',pairs=tabMap[partId]||[];if(!pairs.length)continue;
+   const measures=children(part).filter(node=>tag(node)==='measure');let divisions=1;
+   for(const measure of measures){
+    const attributes=children(measure).find(node=>tag(node)==='attributes');const nextDivisions=Number(text(child(attributes,'divisions')));if(nextDivisions>0)divisions=nextDivisions;
+    let cursor=0,lastStart=0;const canonical=new Map(),tabNotes=[];
+    for(const node of children(measure)){
+     const kind=tag(node);
+     if(kind==='backup'){cursor-=Number(text(child(node,'duration')))||0;continue;}
+     if(kind==='forward'){cursor+=Number(text(child(node,'duration')))||0;continue;}
+     if(kind!=='note')continue;
+     const chord=!!child(node,'chord'),start=chord?lastStart:cursor;if(!chord)lastStart=start;
+     const staff=Math.max(1,Number(text(child(node,'staff')))||1),duration=Number(text(child(node,'duration')))||0;
+     const pitch=child(node,'pitch');
+     if(pitch){const step=text(child(pitch,'step')),octave=Number(text(child(pitch,'octave'))),alter=Number(text(child(pitch,'alter')))||0,natural={C:0,D:2,E:4,F:5,G:7,A:9,B:11}[step];if(Number.isFinite(octave)&&natural!==undefined){const event={node,midi:(octave+1)*12+natural+alter};if(!canonical.has(`${staff}:${start}`))canonical.set(`${staff}:${start}`,[]);canonical.get(`${staff}:${start}`).push(event);}}
+     if(!chord)cursor+=duration;
+     tabNotes.push({node,staff,start});
+    }
+    for(const pair of pairs){
+     const tabStaff=Number(pair.staff),sourceStaff=Number(pair.of);
+     if(!Number.isInteger(tabStaff)||!Number.isInteger(sourceStaff)||tabStaff<=sourceStaff)continue;
+     const sourceClef=part.querySelector(`clef[number="${tabStaff}"] > sign`);
+     if(sourceClef&&text(sourceClef).toUpperCase()!=='TAB')continue;
+     const used=new Map();
+     for(const item of tabNotes.filter(entry=>entry.staff===tabStaff)){
+      if(!child(item.node,'pitch'))continue;
+      const key=`${sourceStaff}:${item.start}`,events=canonical.get(key)||[],index=used.get(key)||0;used.set(key,index+1);
+      const event=events[index];if(!event)continue;
+      const position=positionForMidi(event.midi,partId,divisions);if(!position||!Number.isInteger(position.string)||!Number.isInteger(position.fret)||position.string<1||position.fret<0)continue;
+      let notations=children(item.node).find(node=>tag(node)==='notations');if(!notations){notations=doc.createElement('notations');item.node.appendChild(notations);}
+      let technical=children(notations).find(node=>tag(node)==='technical');if(!technical){technical=doc.createElement('technical');notations.appendChild(technical);}
+      for(const name of ['string','fret'])children(technical).filter(node=>tag(node)===name).forEach(node=>node.remove());
+      const stringNode=doc.createElement('string'),fretNode=doc.createElement('fret');stringNode.textContent=String(position.string);fretNode.textContent=String(position.fret);technical.appendChild(stringNode);technical.appendChild(fretNode);changed=true;
+     }
+    }
+   }
+  }
+  return changed?new XMLSerializer().serializeToString(doc):xml;
+ }
  async function read(file){
   if(!file||file.size>8*1024*1024)throw Error('Selecciona una partitura de hasta 8 MB.');
   if(/\.mxl$/i.test(file.name))return {content:await file.arrayBuffer(),format:'mxl',soundOffset:null,warnings:[]};
@@ -208,5 +254,5 @@
   const content=await entry.async('string');if(content.length>8*1024*1024)throw Error('La partitura descomprimida supera 8 MB.');
   return {...convert(content),format:'mxl'};
  }
- return {read,readXml,convert,convertElement,parseXML};
+ return {read,readXml,convert,convertElement,parseXML,normalizeDuplicateTabStaves};
 });

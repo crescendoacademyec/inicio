@@ -1491,10 +1491,10 @@
 
   <!-- ===== SCRIPTS ===== -->
   <script src="../../shared/score-playback-timing.js?v=20261119-route"></script>
-<script src="../../shared/score-playback-presentation.js?v=20261203-line-countin"></script>
+<script src="../../shared/score-playback-presentation.js?v=20261203-source-credit-tab-1"></script>
 <script src="https://cdn.jsdelivr.net/npm/soundfont-player@0.12.0/dist/soundfont-player.min.js"></script>
   <script src="../../shared/score-playback-route.js?v=20261119-library"></script>
-<script src="../../shared/score-file-reader.js?v=20261125-multirest-1"></script>
+<script src="../../shared/score-file-reader.js?v=20261203-duplicate-tab-1"></script>
   <script src="../../shared/opensheetmusicdisplay-1.8.4.min.js?v=20261119-rest-placement"></script>
   <script src="../../shared/pitch-spelling.js?v=20261022-1"></script>
   <script src="../cuerdas-frotadas/js/live-staff.js?v=20261022-enharmonics-1"></script>
@@ -3279,6 +3279,11 @@
       }
       return out;
     }
+    function normalizeDuplicateTabForDisplay(xml){
+      const reader=window.CrescendoScoreFile;if(typeof xml!=='string'||!reader?.normalizeDuplicateTabStaves)return xml;
+      const offset=typeof scoreOctaveOffset==='function'?scoreOctaveOffset():-(Number(activeInstrument()?.writtenTranspose)||0);
+      return reader.normalizeDuplicateTabStaves(xml,midi=>{const position=allPositionsForMidi(midi+offset).sort((a,b)=>a.fret-b.fret)[0];return position?{string:position.string+1,fret:position.fret}:null;});
+    }
     let phrasePlan = [];
     let phrasePlanReady = false;
     let phrasePlanVersion = 0;
@@ -4039,6 +4044,7 @@
       webLoadNote.textContent = '';
       webLoadNote.style.display = 'none';
       osmdContainer.classList.remove('visible');
+      globalThis.CrescendoScorePresentation?.setSourceCredit(osmdContainer, '');
       osmdContainer.innerHTML = '';
       osmd = null;
       imageContainer.style.display = 'none';
@@ -4081,16 +4087,17 @@
           const ext = name.split('.').pop();
           const imported = await window.CrescendoScoreFile.read(file);
           const content = imported.content;scoreImportMetadata = imported;
+          const displayContent=normalizeDuplicateTabForDisplay(content);
           osmdContainer.dataset.scoreFormat=imported.format;osmdContainer.dataset.importNotes=String(imported.noteCount??'');
-          loadedMusicXmlText = typeof content==='string'?content:'';
+          loadedMusicXmlText = typeof displayContent==='string'?displayContent:'';
           scoreXmlHints = loadedMusicXmlText?parseMusicXmlHints(loadedMusicXmlText):[];
-          await engine.load(content);
+          await engine.load(displayContent);
           osmdContainer.classList.add('visible');
           engine.render();
       window.CrescendoScoreRoute.install(engine,imported.playbackRoute);
       osmdContainer.dataset.playbackRoute=(imported.playbackRoute||[]).join(',');
           requestAnimationFrame(() => {
-            try { engine.render(); buildScoreStepMap(); } catch(e) { console.warn('Error final render:', e); }
+            try { engine.render(); globalThis.CrescendoScorePresentation?.setSourceCredit(osmdContainer,loadedMusicXmlText); buildScoreStepMap(); } catch(e) { console.warn('Error final render:', e); }
           });
           scorePlayControls.classList.add('visible');
           pdfClearBtn.classList.add('visible');
