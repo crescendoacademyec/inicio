@@ -1388,6 +1388,7 @@
 
   <!-- ===== SCRIPTS ===== -->
   <script src="../../shared/score-playback-timing.js?v=20261119-route"></script>
+<script src="../../shared/score-playback-presentation.js?v=20261203-line-countin"></script>
 <script src="https://cdn.jsdelivr.net/npm/soundfont-player@0.12.0/dist/soundfont-player.min.js"></script>
   <script src="../../shared/score-playback-route.js?v=20261119-library"></script>
 <script src="../../shared/score-file-reader.js?v=20261125-multirest-1"></script>
@@ -2899,7 +2900,7 @@
         osmd = new opensheetmusicdisplay.OpenSheetMusicDisplay(osmdContainer, {
           autoResize: true,
           drawTitle: true,
-          followCursor: true
+          followCursor: false
         });
       }
       return osmd;
@@ -2916,6 +2917,7 @@
     let loadedMusicXmlText = '';
     let scoreImportMetadata = null;
     let scoreXmlHints = [];
+    let scoreHasTablature = false;
     const scoreHighlightMidis = new Set();
     let scoreCandidateCells = [];
     let scoreRecommendedCells = [];
@@ -2961,6 +2963,8 @@
         // Para la guía instrumental usamos la primera parte escrita; es la que OSMD
         // normalmente recorre primero en partituras solistas.
         const part=parts[0];
+        const tabStaffNumbers=new Set([...doc.querySelectorAll('clef')].filter(node=>xmlText(node,'sign').toUpperCase()==='TAB').map(node=>+(node.getAttribute('number')||1)));
+        try{const map=JSON.parse(doc.querySelector('miscellaneous-field[name="crescendo:tab-staves"]')?.textContent||'{}');(map[part.getAttribute('id')]||[]).forEach(item=>tabStaffNumbers.add(+item.staff));}catch(e){}
         let divisions=1;
         for(const [sourceMeasure,measure] of [...part.querySelectorAll(':scope > measure')].entries()){
           const div=+(xmlText(measure,'attributes > divisions')||divisions);
@@ -2977,6 +2981,7 @@
             const start=chord?lastStart:cursor;
             lastStart=start;
             if(!chord)cursor+=dur;
+            if(tabStaffNumbers.size&&!tabStaffNumbers.has(+(xmlText(child,'staff')||1)))continue;
             if(child.querySelector(':scope > rest'))continue;
             const pitch=child.querySelector(':scope > pitch');
             if(!pitch)continue;
@@ -3009,6 +3014,7 @@
           }
           [...events.entries()].sort((a,b)=>a[0]-b[0]).forEach(([,e])=>out.push(e));
         }
+        scoreHasTablature=tabStaffNumbers.size>0&&out.some(event=>event.notes.some(note=>note.technicalString&&note.technicalFret!=null));
         return out;
       }catch(err){console.warn('No se pudieron leer técnicas MusicXML:',err);return [];}
     }
@@ -3134,7 +3140,13 @@
       return {cells:out,handPos,penalty};
     }
 
+    function authoredTabCells(midis,technique=techniqueForCurrent()){
+      const wanted=new Set(midis),notes=Array.isArray(technique?.notes)?technique.notes:[];
+      return notes.filter(n=>n.technicalString&&n.technicalFret!=null&&wanted.has(n.midi)).map(n=>({string:n.technicalString-1,fret:n.technicalFret,midi:n.midi,pc:((n.midi%12)+12)%12,finger:n.technicalFinger||null,authored:true}));
+    }
+
     function buildStepStates(midis,technique=null){
+      if(scoreHasTablature){const cells=authoredTabCells(midis,technique);return cells.length?[{cells,handPos:Math.max(1,Math.min(...cells.map(c=>c.fret||1))),cost:0,technique,authored:true}]:[];}
       const assigns=enumerateAssignments(midis,18);
       const states=[];
       assigns.forEach(a=>candidateHandPositions(a.cells).forEach(p=>{
@@ -3252,6 +3264,7 @@
     }
 
     function recommendFingering(midis){
+      if(scoreHasTablature)return authoredTabCells(midis,techniqueForCurrent());
       if(scoreFingeringStrategy?.value==='phrase'&&phrasePlanReady){
         const idx=currentPlanIndex();
         const plan=phrasePlan[idx];
@@ -3264,7 +3277,7 @@
     }
 
     function updateFingeringForMidis(midis,{remember=true}={}){
-      scoreCandidateCells=[...new Set(midis)].flatMap(allPositionsForMidi);
+      scoreCandidateCells=scoreHasTablature?[]:[...new Set(midis)].flatMap(allPositionsForMidi);
       scoreRecommendedCells=recommendFingering(midis);
       if(remember&&scoreRecommendedCells.length) previousRecommendedCells=scoreRecommendedCells.map(c=>({...c}));
       if(tutorMode){
@@ -3337,9 +3350,9 @@
     let scoreStartedMetro = false;
     let countInTimers = [];
 
-    function clearCountIn(){countInTimers.forEach(clearTimeout);countInTimers=[]}
+    function clearCountIn(){countInTimers.forEach(clearTimeout);countInTimers=[];window.CrescendoScorePresentation?.stopCountIn()}
     function syncScoreMetronome(start){if(start){if(scoreMetroSync.checked&&!metroRunning){setMetroBpm(getTempo());startMetro();scoreStartedMetro=true}}else if(scoreStartedMetro){stopMetro();scoreStartedMetro=false}}
-    function runCountIn(done){clearCountIn();const bars=+scoreCountIn.value||0;if(!bars){done();return}const timing=getMeterTiming(getTempo()),total=bars*timing.pulses,c=ensureCtx(),start=c.currentTime+.08;practiceStatus.textContent=`Count-in ${bars}`;for(let i=0;i<total;i++){metroClick(start+i*timing.secondsPerPulse,i%timing.pulses===0)}const id=setTimeout(()=>{practiceStatus.textContent='';done()},Math.max(0,(start-c.currentTime)*1000+total*timing.secondsPerPulse*1000));countInTimers.push(id)}
+    function runCountIn(done){clearCountIn();const bars=+scoreCountIn.value||0;if(!bars){done();return}const timing=getMeterTiming(getTempo()),total=bars*timing.pulses,c=ensureCtx(),start=c.currentTime+.08;practiceStatus.textContent=`Count-in ${bars}`;for(let i=0;i<total;i++){metroClick(start+i*timing.secondsPerPulse,i%timing.pulses===0)}window.CrescendoScorePresentation?.runCountIn(total,timing.pulses,timing.secondsPerPulse*1000,performance.now()+Math.max(0,(start-c.currentTime)*1000));const id=setTimeout(()=>{practiceStatus.textContent='';done()},Math.max(0,(start-c.currentTime)*1000+total*timing.secondsPerPulse*1000));countInTimers.push(id)}
     function onLoopCompleted(){loopCompletedCount++;const max=+scoreLoopRepeats.value||0;const every=Math.max(1,+scoreLoopBpmEvery.value||1),inc=Math.max(0,+scoreLoopBpmAdd.value||0);practiceStatus.textContent=`Loop ${loopCompletedCount}${max?'/'+max:''}`;if(inc&&loopCompletedCount%every===0){adjustScoreTempo(inc);setMetroBpm(getTempo())}if(max&&loopCompletedCount>=max){fullStop();practiceStatus.textContent=`Completado · ${loopCompletedCount} loops`;return false}return true}
 
     function updateLoopUI() {
@@ -3400,6 +3413,7 @@
 
     function stopPlaybackAudio() {
       scorePlaying = false;
+      window.CrescendoScorePresentation?.stop(osmdContainer,false);
       clearCountIn();
       syncScoreMetronome(false);
       if (scorePlaybackTimer) { clearTimeout(scorePlaybackTimer); scorePlaybackTimer = null; }
@@ -3409,6 +3423,7 @@
     function pausePlayback() { stopPlaybackAudio(); }
     function fullStop() {
       stopPlaybackAudio();
+      window.CrescendoScorePresentation?.stop(osmdContainer,true);
       loopEnabled = false;
       if (osmd && osmd.cursor) {
         try { osmd.cursor.reset(); osmd.cursor.hide(); } catch(e) {}
@@ -3434,8 +3449,7 @@
           const midi=note.Pitch.halfTone+12+octaveOffset;
           const lengthFraction=(note.Length&&typeof note.Length.RealValue==='number')?note.Length.RealValue:.25;
           const durSeconds=lengthFraction*4*(60/tempo);
-          notes.push({midi,duration:durSeconds});
-          midis.push(midi);
+          if(!midis.includes(midi)){notes.push({midi,duration:durSeconds});midis.push(midi);}
         }));
       }catch(err){console.warn('Error leyendo notas de la partitura:',err)}
       return {midis,notes,stepSeconds};
@@ -3444,6 +3458,8 @@
       const data=getCurrentStepData(tempo);
       data.notes.forEach(({midi,duration})=>{const playDur=hold?Math.max(duration,1):duration;const handle=playNote(midi,playDur);if(handle)scoreActiveHandles.push(handle)});
       setScoreHighlight(data.midis);
+      if(hold)window.CrescendoScorePresentation?.showStep(osmdContainer,currentStepIndex);
+      else window.CrescendoScorePresentation?.startStep(osmdContainer,Math.max(0,currentStepIndex+1),data.stepSeconds);
       return data.stepSeconds;
     }
 
@@ -3621,6 +3637,7 @@
       currentStepIndex = -1;
       attachMusicXmlHintsToSteps();
       renderClickOverlay();
+      window.CrescendoScorePresentation?.setSteps(osmdContainer,scoreSteps,osmd.cursor);
       rebuildPhrasePlan();
     }
 
@@ -3671,7 +3688,7 @@
       imageViewer.src = '';
       resetImageTransform();
       scoreSteps = [];
-      scoreXmlHints=[]; loadedMusicXmlText='';scoreImportMetadata=null;
+      scoreXmlHints=[]; loadedMusicXmlText='';scoreImportMetadata=null;scoreHasTablature=false;
       phrasePlan=[]; phrasePlanReady=false;
       scorePlayControls.classList.remove('visible');
       scoreStatus.textContent = '';
