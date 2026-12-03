@@ -121,11 +121,21 @@
       if (!credit || doc.querySelector('parsererror')) return;
     } catch (_) { return; }
 
-    const original = [...container.querySelectorAll('svg text')].find(node => node.textContent.trim() === credit);
-    if (original) {
-      original.style.visibility = 'hidden';
-      original.setAttribute('data-crescendo-source-credit-hidden', 'true');
-    }
+    // OSMD replaces its SVG when zoom changes. Hide matching credit nodes after
+    // every render, otherwise the fixed HTML credit is accompanied by a fresh
+    // copy in the score (often directly on top of the tempo marking).
+    const hideRenderedCredits = () => {
+      container.querySelectorAll('svg text').forEach(node => {
+        if (node.textContent.replace(/\s+/g, ' ').trim() !== credit) return;
+        node.style.visibility = 'hidden';
+        node.setAttribute('data-crescendo-source-credit-hidden', 'true');
+      });
+    };
+    hideRenderedCredits();
+    const observer = typeof MutationObserver === 'function'
+      ? new MutationObserver(hideRenderedCredits)
+      : null;
+    observer?.observe(container, { childList: true, characterData: true, subtree: true });
     const label = document.createElement('div');
     label.className = 'crescendo-score-source-credit';
     label.textContent = credit;
@@ -137,11 +147,12 @@
     host.appendChild(label);
 
     sourceCreditCleanups.set(container, () => {
+      observer?.disconnect();
       label.remove();
-      if (original) {
-        original.style.visibility = '';
-        original.removeAttribute('data-crescendo-source-credit-hidden');
-      }
+      container.querySelectorAll('[data-crescendo-source-credit-hidden="true"]').forEach(node => {
+        node.style.visibility = '';
+        node.removeAttribute('data-crescendo-source-credit-hidden');
+      });
     });
   }
 
