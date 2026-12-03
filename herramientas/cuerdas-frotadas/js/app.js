@@ -1749,9 +1749,10 @@
         throw new Error('La librería OpenSheetMusicDisplay no se cargó.');
       }
       if (!osmd) {
-        osmd = new opensheetmusicdisplay.OpenSheetMusicDisplay(osmdContainer, {
+        osmd = new opensheetmusicdisplay.OpenSheetMusicDisplay(globalThis.CrescendoScorePresentation?.renderSurface(osmdContainer) || osmdContainer, {
           autoResize: true,
-          drawTitle: true,
+          drawTitle: false,
+          drawComposer: false,
           followCursor: false
         });
       }
@@ -2143,7 +2144,8 @@
       webLoadNote.style.display = 'none';
       osmdContainer.classList.remove('visible');
     globalThis.CrescendoScorePresentation?.setSourceCredit(osmdContainer, '');
-      osmdContainer.innerHTML = '';
+      globalThis.CrescendoScorePresentation?.renderSurface(osmdContainer)?.replaceChildren();
+      osmdContainer.querySelector('#scoreClickOverlay')?.remove();
       osmd = null;
       imageContainer.style.display = 'none';
       if (currentImageUrl) { URL.revokeObjectURL(currentImageUrl); currentImageUrl = null; }

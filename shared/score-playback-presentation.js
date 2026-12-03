@@ -104,6 +104,17 @@
     if (countdown) { countdown.hidden = true; countdown.replaceChildren(); }
   }
 
+  function renderSurface(container) {
+    if (!container) return null;
+    let surface = container.querySelector(':scope > .crescendo-score-render-surface');
+    if (!surface) {
+      surface = document.createElement('div');
+      surface.className = 'crescendo-score-render-surface';
+      container.appendChild(surface);
+    }
+    return surface;
+  }
+
   function setSourceCredit(container, xml) {
     if (!container) return;
     sourceCreditCleanups.get(container)?.();
@@ -113,68 +124,39 @@
       node.style.visibility = '';
       node.removeAttribute('data-crescendo-source-credit-hidden');
     });
+    container.querySelector(':scope > .score-document-heading')?.remove();
     if (typeof xml !== 'string' || typeof DOMParser === 'undefined') return;
-    let credit = '', title = '';
+    let title = '', creators = [];
     try {
       const doc = new DOMParser().parseFromString(xml, 'application/xml');
-      credit = doc.querySelector('identification > creator')?.textContent?.trim() || '';
       title = doc.querySelector('work > work-title, movement-title')?.textContent?.trim() || '';
-      if (!credit || doc.querySelector('parsererror')) return;
+      if (doc.querySelector('parsererror')) return;
+      creators = root.CrescendoScoreHeading?.fromXml(doc) || [...doc.querySelectorAll('identification > creator')].map(node => ({
+        type: node.getAttribute('type') || 'composer', name: node.textContent
+      }));
     } catch (_) { return; }
 
-    const normalize = value => String(value || '').replace(/\s+/g, ' ').trim();
-    // Put the visible credit inside the same SVG page as the title. It then
-    // follows document scrolling and OSMD zoom exactly like the score itself.
-    const renderCreditInScore = () => {
-      const svgs = [...container.querySelectorAll('svg')];
-      const textNodes = svgs.flatMap(svg => [...svg.querySelectorAll('text')]);
-      textNodes.forEach(node => {
-        if (node.hasAttribute('data-crescendo-source-credit-overlay')) return;
-        if (normalize(node.textContent) === normalize(credit)) {
-          node.style.visibility = 'hidden';
-          node.setAttribute('data-crescendo-source-credit-hidden', 'true');
-        }
+    if (root.CrescendoScoreHeading) {
+      root.CrescendoScoreHeading.update(container, { title, creators });
+    } else {
+      const heading = document.createElement('header');
+      heading.className = 'score-document-heading';
+      const titleNode = document.createElement('h2');
+      titleNode.textContent = title || 'Partitura sin título';
+      heading.appendChild(titleNode);
+      creators.forEach(creator => {
+        if (!String(creator.name || '').trim()) return;
+        const line = document.createElement('p');
+        line.textContent = String(creator.name).trim();
+        heading.appendChild(line);
       });
-
-      let titleNode = title && textNodes.find(node => normalize(node.textContent) === normalize(title));
-      let svg = titleNode?.ownerSVGElement || svgs[0];
-      if (!svg || svg.querySelector('[data-crescendo-source-credit-overlay="true"]')) return;
-
-      const ns = 'http://www.w3.org/2000/svg';
-      const label = document.createElementNS(ns, 'text');
-      label.textContent = credit;
-      label.setAttribute('data-crescendo-source-credit-overlay', 'true');
-      label.setAttribute('aria-label', `Fuente: ${credit}`);
-      label.setAttribute('text-anchor', 'end');
-      label.setAttribute('fill', '#161616');
-      label.setAttribute('stroke', '#fff');
-      label.setAttribute('stroke-width', '4');
-      label.setAttribute('stroke-linejoin', 'round');
-      label.setAttribute('paint-order', 'stroke');
-      label.setAttribute('font-family', "Georgia, 'Times New Roman', serif");
-      label.setAttribute('font-size', '14');
-      label.setAttribute('pointer-events', 'none');
-
-      const viewBox = svg.viewBox?.baseVal;
-      const width = viewBox?.width || Number.parseFloat(svg.getAttribute('width')) || container.scrollWidth;
-      let titleBottom = 0;
-      try {
-        const titleBox = titleNode?.getBBox();
-        if (titleBox && Number.isFinite(titleBox.y + titleBox.height)) titleBottom = titleBox.y + titleBox.height;
-      } catch (_) {}
-      label.setAttribute('x', String(Math.max(24, width - 24)));
-      label.setAttribute('y', String(titleBottom > 0 ? titleBottom + 24 : 88));
-      svg.appendChild(label);
-    };
-    renderCreditInScore();
-    const observer = typeof MutationObserver === 'function'
-      ? new MutationObserver(renderCreditInScore)
-      : null;
-    observer?.observe(container, { childList: true, characterData: true, subtree: true });
+      container.prepend(heading);
+    }
+    renderSurface(container);
 
     sourceCreditCleanups.set(container, () => {
-      observer?.disconnect();
       container.querySelectorAll('[data-crescendo-source-credit-overlay="true"]').forEach(node => node.remove());
+      container.querySelector(':scope > .score-document-heading')?.remove();
       container.querySelectorAll('[data-crescendo-source-credit-hidden="true"]').forEach(node => {
         node.style.visibility = '';
         node.removeAttribute('data-crescendo-source-credit-hidden');
@@ -212,6 +194,7 @@
     .osmd-cursor{visibility:hidden!important}
     #scorePlayControls{z-index:1000!important;isolation:isolate}
     #osmdContainer{position:relative;z-index:0}
+    #osmdContainer>.crescendo-score-render-surface{position:relative;min-width:100%}
     .score-play-controls #scoreZoomInBtn svg,.score-play-controls #scoreZoomOutBtn svg{width:19px;height:19px;margin:-3px;stroke:currentColor;stroke-width:2.5;fill:none;overflow:visible;flex:none}
     .crescendo-score-countdown{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;pointer-events:none;overflow:hidden;background:radial-gradient(circle,rgba(255,253,248,.92) 0,rgba(255,253,248,.54) 88px,rgba(255,253,248,0) 190px)}
     .crescendo-score-countdown[hidden]{display:none}
@@ -220,5 +203,5 @@
     @media(prefers-reduced-motion:reduce){.crescendo-score-countdown span{animation-name:crescendo-score-count-fade}@keyframes crescendo-score-count-fade{0%,100%{opacity:0}12%,75%{opacity:1}}}
   `;
   document.head.appendChild(style);
-  root.CrescendoScorePresentation = { mount, setSteps, startStep, showStep, stop, runCountIn, stopCountIn, setSourceCredit };
+  root.CrescendoScorePresentation = { mount, setSteps, startStep, showStep, stop, runCountIn, stopCountIn, setSourceCredit, renderSurface };
 })(window);

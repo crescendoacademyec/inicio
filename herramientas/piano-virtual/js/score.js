@@ -227,9 +227,10 @@ function ensureOSMD() {
     throw new Error('La librería OpenSheetMusicDisplay no se cargó.');
   }
   if (!osmd) {
-    osmd = new opensheetmusicdisplay.OpenSheetMusicDisplay(osmdContainer, {
+    osmd = new opensheetmusicdisplay.OpenSheetMusicDisplay(globalThis.CrescendoScorePresentation?.renderSurface(osmdContainer) || osmdContainer, {
       autoResize: true,
-      drawTitle: true,
+      drawTitle: false,
+          drawComposer: false,
       followCursor: false
     });
   }

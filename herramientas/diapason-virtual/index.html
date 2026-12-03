@@ -1031,6 +1031,7 @@
 .staff-left[hidden]{display:none!important}.top-row.staff-hidden .board-wrap{flex:1 1 100%;min-width:0}
 </style>
 <link rel="stylesheet" href="css/study-lab.css?v=20261030-visible-controls-1">
+  <link rel="stylesheet" href="../../shared/score-document-heading.css?v=20261120-1">
 </head>
 <body>
   <header class="topbar">
@@ -1388,7 +1389,8 @@
 
   <!-- ===== SCRIPTS ===== -->
   <script src="../../shared/score-playback-timing.js?v=20261119-route"></script>
-<script src="../../shared/score-playback-presentation.js?v=20261203-credit-in-document-5"></script>
+<script src="../../shared/score-document-heading.js?v=20261121-octaves-1"></script>
+<script src="../../shared/score-playback-presentation.js?v=20261203-document-heading-6"></script>
 <script src="https://cdn.jsdelivr.net/npm/soundfont-player@0.12.0/dist/soundfont-player.min.js"></script>
   <script src="../../shared/score-playback-route.js?v=20261119-library"></script>
 <script src="../../shared/score-file-reader.js?v=20261203-duplicate-tab-1"></script>
@@ -2897,9 +2899,10 @@
         throw new Error('La librería OpenSheetMusicDisplay no se cargó.');
       }
       if (!osmd) {
-        osmd = new opensheetmusicdisplay.OpenSheetMusicDisplay(osmdContainer, {
+        osmd = new opensheetmusicdisplay.OpenSheetMusicDisplay(globalThis.CrescendoScorePresentation?.renderSurface(osmdContainer) || osmdContainer, {
           autoResize: true,
-          drawTitle: true,
+          drawTitle: false,
+          drawComposer: false,
           followCursor: false
         });
       }
@@ -3688,7 +3691,8 @@
       webLoadNote.style.display = 'none';
       osmdContainer.classList.remove('visible');
       globalThis.CrescendoScorePresentation?.setSourceCredit(osmdContainer, '');
-      osmdContainer.innerHTML = '';
+      globalThis.CrescendoScorePresentation?.renderSurface(osmdContainer)?.replaceChildren();
+      osmdContainer.querySelector('#scoreClickOverlay')?.remove();
       osmd = null;
       imageContainer.style.display = 'none';
       if (currentImageUrl) { URL.revokeObjectURL(currentImageUrl); currentImageUrl = null; }
