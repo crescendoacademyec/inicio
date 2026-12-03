@@ -131,22 +131,7 @@
     label.setAttribute('aria-label', `Fuente: ${credit}`);
     container.appendChild(label);
 
-    const place = () => {
-      const tempo = [...container.querySelectorAll('svg text')].find(node => /^(allegro|andante|adagio|moderato|presto|largo|vivace|grave|maestoso|andantino|allegretto)\b/i.test(node.textContent.trim()));
-      const containerRect = container.getBoundingClientRect();
-      const tempoRect = tempo?.getBoundingClientRect();
-      const top = tempoRect ? tempoRect.top - containerRect.top - 24 : 12;
-      label.style.top = `${Math.max(2, top)}px`;
-      label.style.right = '26px';
-    };
-    const schedulePlace = () => requestAnimationFrame(place);
-    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(schedulePlace);
-    observer?.observe(container);
-    window.addEventListener('resize', schedulePlace);
-    schedulePlace();
     sourceCreditCleanups.set(container, () => {
-      observer?.disconnect();
-      window.removeEventListener('resize', schedulePlace);
       label.remove();
       if (original) {
         original.style.visibility = '';
@@ -183,7 +168,8 @@
     .crescendo-score-follow-layer{position:absolute;inset:0 auto auto 0;z-index:8;pointer-events:none;overflow:visible}
     .crescendo-score-follow-line{position:absolute;width:2.5px;min-height:24px;background:#2f66ff;box-shadow:0 0 5px rgba(47,102,255,.5);border-radius:2px;pointer-events:none}
     .osmd-cursor{visibility:hidden!important}
-    .crescendo-score-source-credit{position:absolute;z-index:7;max-width:70%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#161616;background:rgba(255,255,255,.94);padding:1px 3px;border-radius:2px;font:14px/1.2 Georgia,'Times New Roman',serif;pointer-events:none;text-align:right}
+    .crescendo-score-source-credit{position:absolute;top:12px;right:26px;z-index:7;max-width:70%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#161616;background:rgba(255,255,255,.94);padding:1px 3px;border-radius:2px;font:14px/1.2 Georgia,'Times New Roman',serif;pointer-events:none;text-align:right}
+    .score-play-controls #scoreZoomInBtn svg,.score-play-controls #scoreZoomOutBtn svg{width:19px;height:19px;margin:-3px;stroke:currentColor;stroke-width:2.5;fill:none;overflow:visible;flex:none}
     .crescendo-score-countdown{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;pointer-events:none;overflow:hidden;background:radial-gradient(circle,rgba(255,253,248,.92) 0,rgba(255,253,248,.54) 88px,rgba(255,253,248,0) 190px)}
     .crescendo-score-countdown[hidden]{display:none}
     .crescendo-score-countdown span{font:800 clamp(80px,10vw,124px)/1 system-ui,sans-serif;color:#ad791d;text-shadow:0 2px 1px #fff,0 0 20px #fff;animation:crescendo-score-count-pulse 750ms ease-out both;transform-origin:center}

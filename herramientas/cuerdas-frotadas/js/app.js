@@ -2142,6 +2142,7 @@
       webLoadNote.textContent = '';
       webLoadNote.style.display = 'none';
       osmdContainer.classList.remove('visible');
+    globalThis.CrescendoScorePresentation?.setSourceCredit(osmdContainer, '');
       osmdContainer.innerHTML = '';
       osmd = null;
       imageContainer.style.display = 'none';
@@ -2190,10 +2191,11 @@
           await engine.load(content);
           osmdContainer.classList.add('visible');
           engine.render();
+          globalThis.CrescendoScorePresentation?.setSourceCredit(osmdContainer,content);
       window.CrescendoScoreRoute.install(engine,imported.playbackRoute);
       osmdContainer.dataset.playbackRoute=(imported.playbackRoute||[]).join(',');
           requestAnimationFrame(() => {
-            try { engine.render(); buildScoreStepMap(); } catch(e) { console.warn('Error final render:', e); }
+            try { engine.render(); globalThis.CrescendoScorePresentation?.setSourceCredit(osmdContainer,content); buildScoreStepMap(); } catch(e) { console.warn('Error final render:', e); }
           });
           scorePlayControls.classList.add('visible');
           pdfClearBtn.classList.add('visible');

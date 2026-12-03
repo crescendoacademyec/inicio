@@ -331,6 +331,7 @@ function zoomScore(delta) {
     const newZoom = Math.min(3, Math.max(0.4, +(current + delta).toFixed(2)));
     osmd.Zoom = newZoom;
     osmd.render();
+    globalThis.CrescendoScorePresentation?.setSourceCredit(osmdContainer,scoreCreditXml);
     requestAnimationFrame(() => { try { buildScoreStepMap(); } catch(e) {} });
   } catch(err) { console.warn('Error al cambiar zoom:', err); }
 }
@@ -415,6 +416,7 @@ function resetScoreView() {
   webLoadNote.textContent = '';
   webLoadNote.style.display = 'none';
   osmdContainer.classList.remove('visible');
+  globalThis.CrescendoScorePresentation?.setSourceCredit(osmdContainer, '');
   osmdContainer.innerHTML = '';
   osmd = null;
   imageContainer.style.display = 'none';
@@ -452,14 +454,16 @@ pdfUpload.addEventListener('change', async function(e) {
       const ext = name.split('.').pop();
       const imported = await window.CrescendoScoreFile.read(file);
       const content = imported.content;scoreImportMetadata = imported;
+      scoreCreditXml = content;
       osmdContainer.dataset.scoreFormat=imported.format;osmdContainer.dataset.importNotes=String(imported.noteCount??'');
       await engine.load(content);
       osmdContainer.classList.add('visible');
       engine.render();
+      globalThis.CrescendoScorePresentation?.setSourceCredit(osmdContainer,scoreCreditXml);
       window.CrescendoScoreRoute.install(engine,imported.playbackRoute);
       osmdContainer.dataset.playbackRoute=(imported.playbackRoute||[]).join(',');
       requestAnimationFrame(() => {
-        try { engine.render(); buildScoreStepMap(); } catch(e) { console.warn('Error final render:', e); }
+        try { engine.render(); globalThis.CrescendoScorePresentation?.setSourceCredit(osmdContainer,scoreCreditXml); buildScoreStepMap(); } catch(e) { console.warn('Error final render:', e); }
       });
       scorePlayControls.classList.add('visible');
       pdfClearBtn.classList.add('visible');
