@@ -1200,7 +1200,7 @@
           ctx.restore();
           ctx.save();
           ctx.fillStyle='#161514';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='1000 10px Inter, sans-serif';
-          ctx.fillText(c.finger===0?'0':String(c.finger||'•'),point.x,point.y);
+          ctx.fillText(String(c.fret??0),point.x,point.y);
           ctx.restore();
           if(c.rh){
             ctx.save();ctx.fillStyle=active?'#fffaf0':'rgba(255,250,240,.82)';ctx.textAlign='center';ctx.textBaseline='bottom';ctx.font='1000 9px Inter, sans-serif';
@@ -1222,7 +1222,7 @@
           const done=tutorCompletedKeys.has(scoreCellKey(c));
           ctx.save(); ctx.shadowColor='rgba(0,0,0,.46)';ctx.shadowBlur=10;ctx.fillStyle=done?'#79c267':getComputedStyle(document.documentElement).getPropertyValue('--gold');
           ctx.beginPath();ctx.arc(point.x,point.y,RAD+2,0,Math.PI*2);ctx.fill();ctx.restore();
-          ctx.save();ctx.fillStyle='#161514';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='1000 10px Inter, sans-serif';ctx.fillText(c.finger===0?'0':String(c.finger||i+1),point.x,point.y);ctx.restore();
+          ctx.save();ctx.fillStyle='#161514';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='1000 10px Inter, sans-serif';ctx.fillText(String(c.fret??0),point.x,point.y);ctx.restore();
         });
       }
 
