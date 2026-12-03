@@ -137,7 +137,7 @@
     } catch (_) { return; }
 
     if (root.CrescendoScoreHeading) {
-      root.CrescendoScoreHeading.update(container, { title, creators });
+      root.CrescendoScoreHeading.update(container, { title, creators, showCreatorRoles: false });
     } else {
       const heading = document.createElement('header');
       heading.className = 'score-document-heading';
@@ -152,9 +152,22 @@
       });
       container.prepend(heading);
     }
-    renderSurface(container);
+    const surface = renderSurface(container);
+    const creditNames = new Set(creators.map(creator => String(creator.name || '').replace(/\s+/g, ' ').trim()).filter(Boolean));
+    const removeRenderedCreditCopies = () => {
+      if (!creditNames.size) return;
+      surface.querySelectorAll('svg text').forEach(node => {
+        if (creditNames.has(node.textContent.replace(/\s+/g, ' ').trim())) node.remove();
+      });
+    };
+    removeRenderedCreditCopies();
+    const creditObserver = creditNames.size && typeof MutationObserver === 'function'
+      ? new MutationObserver(removeRenderedCreditCopies)
+      : null;
+    creditObserver?.observe(surface, { childList: true, characterData: true, subtree: true });
 
     sourceCreditCleanups.set(container, () => {
+      creditObserver?.disconnect();
       container.querySelectorAll('[data-crescendo-source-credit-overlay="true"]').forEach(node => node.remove());
       container.querySelector(':scope > .score-document-heading')?.remove();
       container.querySelectorAll('[data-crescendo-source-credit-hidden="true"]').forEach(node => {
