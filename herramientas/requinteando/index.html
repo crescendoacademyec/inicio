@@ -3233,9 +3233,9 @@ return JSON.parse(localStorage.getItem(SETTINGS_KEY)||'{}');
     let scoreStartedMetro = false;
     let countInTimers = [];
 
-    function clearCountIn(){countInTimers.forEach(clearTimeout);countInTimers=[];window.CrescendoScorePresentation?.stopCountIn()}
+    function clearCountIn(){countInTimers.forEach(clearTimeout);countInTimers=[];globalThis.CrescendoScorePresentation?.stopCountIn()}
     function syncScoreMetronome(start){if(start){if(scoreMetroSync.checked&&!metroRunning){setMetroBpm(getTempo());startMetro();scoreStartedMetro=true}}else if(scoreStartedMetro){stopMetro();scoreStartedMetro=false}}
-    function runCountIn(done){clearCountIn();const bars=+scoreCountIn.value||0;if(!bars){done();return}const timing=getMeterTiming(getTempo()),total=bars*timing.pulses,c=ensureCtx(),start=c.currentTime+.08;practiceStatus.textContent=`Count-in ${bars}`;for(let i=0;i<total;i++){metroClick(start+i*timing.secondsPerPulse,i%timing.pulses===0)}window.CrescendoScorePresentation?.runCountIn(total,timing.pulses,timing.secondsPerPulse*1000,performance.now()+Math.max(0,(start-c.currentTime)*1000));const id=setTimeout(()=>{practiceStatus.textContent='';done()},Math.max(0,(start-c.currentTime)*1000+total*timing.secondsPerPulse*1000));countInTimers.push(id)}
+    function runCountIn(done){clearCountIn();const bars=+scoreCountIn.value||0;if(!bars){done();return}const timing=getMeterTiming(getTempo()),total=bars*timing.pulses,c=ensureCtx(),start=c.currentTime+.08;practiceStatus.textContent=`Count-in ${bars}`;for(let i=0;i<total;i++){metroClick(start+i*timing.secondsPerPulse,i%timing.pulses===0)}globalThis.CrescendoScorePresentation?.runCountIn(total,timing.pulses,timing.secondsPerPulse*1000,performance.now()+Math.max(0,(start-c.currentTime)*1000));const id=setTimeout(()=>{practiceStatus.textContent='';done()},Math.max(0,(start-c.currentTime)*1000+total*timing.secondsPerPulse*1000));countInTimers.push(id)}
     function onLoopCompleted(){loopCompletedCount++;const max=+scoreLoopRepeats.value||0;const every=Math.max(1,+scoreLoopBpmEvery.value||1),inc=Math.max(0,+scoreLoopBpmAdd.value||0);practiceStatus.textContent=`Loop ${loopCompletedCount}${max?'/'+max:''}`;if(inc&&loopCompletedCount%every===0){adjustScoreTempo(inc);setMetroBpm(getTempo())}if(max&&loopCompletedCount>=max){fullStop();practiceStatus.textContent=`Completado · ${loopCompletedCount} loops`;return false}return true}
 
     function updateLoopUI() {
@@ -3296,7 +3296,7 @@ return JSON.parse(localStorage.getItem(SETTINGS_KEY)||'{}');
 
     function stopPlaybackAudio() {
       scorePlaying = false;
-      window.CrescendoScorePresentation?.stop(osmdContainer,false);
+      globalThis.CrescendoScorePresentation?.stop(osmdContainer,false);
       clearCountIn();
       syncScoreMetronome(false);
       if (scorePlaybackTimer) { clearTimeout(scorePlaybackTimer); scorePlaybackTimer = null; }
@@ -3306,7 +3306,7 @@ return JSON.parse(localStorage.getItem(SETTINGS_KEY)||'{}');
     function pausePlayback() { stopPlaybackAudio(); }
     function fullStop() {
       stopPlaybackAudio();
-      window.CrescendoScorePresentation?.stop(osmdContainer,true);
+      globalThis.CrescendoScorePresentation?.stop(osmdContainer,true);
       loopEnabled = false;
       if (osmd && osmd.cursor) {
         try { osmd.cursor.reset(); osmd.cursor.hide(); } catch(e) {}
@@ -3332,7 +3332,8 @@ return JSON.parse(localStorage.getItem(SETTINGS_KEY)||'{}');
           const midi=note.Pitch.halfTone+12+octaveOffset;
           const lengthFraction=(note.Length&&typeof note.Length.RealValue==='number')?note.Length.RealValue:.25;
           const durSeconds=lengthFraction*4*(60/tempo);
-          if(!midis.includes(midi)){notes.push({midi,duration:durSeconds});midis.push(midi);}
+          notes.push({midi,duration:durSeconds});
+          midis.push(midi);
         }));
       }catch(err){console.warn('Error leyendo notas de la partitura:',err)}
       return {midis,notes,stepSeconds};
@@ -3341,8 +3342,8 @@ return JSON.parse(localStorage.getItem(SETTINGS_KEY)||'{}');
       const data=getCurrentStepData(tempo);
       data.notes.forEach(({midi,duration})=>{const playDur=hold?Math.max(duration,1):duration;const handle=playNote(midi,playDur);if(handle)scoreActiveHandles.push(handle)});
       setScoreHighlight(data.midis);
-      if(hold)window.CrescendoScorePresentation?.showStep(osmdContainer,currentStepIndex);
-      else window.CrescendoScorePresentation?.startStep(osmdContainer,Math.max(0,currentStepIndex+1),data.stepSeconds);
+      if(hold)globalThis.CrescendoScorePresentation?.showStep(osmdContainer,currentStepIndex);
+      else globalThis.CrescendoScorePresentation?.startStep(osmdContainer,Math.max(0,currentStepIndex+1),data.stepSeconds);
       return data.stepSeconds;
     }
 
@@ -3520,7 +3521,7 @@ return JSON.parse(localStorage.getItem(SETTINGS_KEY)||'{}');
       currentStepIndex = -1;
       attachMusicXmlHintsToSteps();
       renderClickOverlay();
-      window.CrescendoScorePresentation?.setSteps(osmdContainer,scoreSteps,osmd.cursor);
+      globalThis.CrescendoScorePresentation?.setSteps(osmdContainer,scoreSteps,osmd.cursor);
       rebuildPhrasePlan();
     }
 

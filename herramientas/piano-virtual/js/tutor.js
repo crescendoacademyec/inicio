@@ -161,7 +161,7 @@ function stopPlaybackAudio() {
   scoreReleaseTimers.clear();
   scoreActiveTies.clear();
   scorePlaying = false;
-  window.CrescendoScorePresentation?.stop(osmdContainer,false);
+  globalThis.CrescendoScorePresentation?.stop(osmdContainer,false);
   syncTransportButton();
   if (scorePlaybackTimer) { clearTimeout(scorePlaybackTimer); scorePlaybackTimer = null; }
   scoreActiveMidis.forEach(midi => noteOff(midiToInfo(midi)));
@@ -171,7 +171,7 @@ function stopPlaybackAudio() {
 function pausePlayback() { stopPlaybackAudio(); if(tutorSession&&tutorStep){tutorStep.paused=true;tutorStep.pausedAt=performance.now()} pausePracticeClock(); syncScoreMetronome(false); studyStatus.textContent='Pausa'; }
 function fullStop(reason='stop') {
   clearCountIn(); stopPlaybackAudio(); syncScoreMetronome(false); finalizeTutorSession(reason); finishPracticeSession(reason); studyStatus.textContent='';
-  window.CrescendoScorePresentation?.stop(osmdContainer,true);
+  globalThis.CrescendoScorePresentation?.stop(osmdContainer,true);
   loopEnabled = false;
   if (osmd && osmd.cursor) {
     try { osmd.cursor.reset(); osmd.cursor.hide(); } catch(e) {}
@@ -214,8 +214,8 @@ function triggerCurrentStepNotes(tempo, hold) {
       hands.forEach(hand => keyElByMidi[midi]?.classList.add(`score-note-${hand}`));
     });
   } catch(err) { console.warn('Error leyendo notas de la partitura:', err); }
-  if(hold)window.CrescendoScorePresentation?.showStep(osmdContainer,currentStepIndex);
-  else window.CrescendoScorePresentation?.startStep(osmdContainer,Math.max(0,currentStepIndex+1),stepSeconds);
+  if(hold)globalThis.CrescendoScorePresentation?.showStep(osmdContainer,currentStepIndex);
+  else globalThis.CrescendoScorePresentation?.startStep(osmdContainer,Math.max(0,currentStepIndex+1),stepSeconds);
   return stepSeconds;
 }
 
@@ -371,7 +371,7 @@ function buildScoreStepMap() {
   currentStepIndex = -1;
   osmdContainer.dataset.playbackSteps=String(scoreSteps.length);
   renderClickOverlay();
-  window.CrescendoScorePresentation?.setSteps(osmdContainer,scoreSteps,osmd.cursor);
+  globalThis.CrescendoScorePresentation?.setSteps(osmdContainer,scoreSteps,osmd.cursor);
 }
 
 function renderClickOverlay() {

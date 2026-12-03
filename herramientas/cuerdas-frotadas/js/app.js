@@ -1837,7 +1837,7 @@
       scoreCountInTimers.forEach(t=>clearTimeout(t));
       scoreCountInTimers=[];
       scoreCountInActive=false;
-      window.CrescendoScorePresentation?.stopCountIn();
+      globalThis.CrescendoScorePresentation?.stopCountIn();
     }
     function stopScoreOwnedMetro(){
       try{
@@ -1847,7 +1847,7 @@
     }
     function stopPlaybackAudio() {
       scorePlaying = false;
-      window.CrescendoScorePresentation?.stop(osmdContainer,false);
+      globalThis.CrescendoScorePresentation?.stop(osmdContainer,false);
       stopScoreCountIn();
       if (scorePlaybackTimer) { clearTimeout(scorePlaybackTimer); scorePlaybackTimer = null; }
       scoreActiveMidis.forEach(midi => scoreNoteOff(midi));
@@ -1856,7 +1856,7 @@
     function pausePlayback() { stopPlaybackAudio(); stopScoreOwnedMetro(); }
     function fullStop() {
       stopPlaybackAudio();
-      window.CrescendoScorePresentation?.stop(osmdContainer,true);
+      globalThis.CrescendoScorePresentation?.stop(osmdContainer,true);
       stopScoreOwnedMetro();
       loopEnabled = false;
       loopPassCount = 0;
@@ -1901,7 +1901,7 @@
       const total=pulses*measures;
       scoreCountInActive=true;
       if(scoreStatus)scoreStatus.textContent=`Entrada · ${measures} compás${measures===1?'':'es'}`;
-      window.CrescendoScorePresentation?.runCountIn(total,pulses,secondsPerPulse*1000,performance.now());
+      globalThis.CrescendoScorePresentation?.runCountIn(total,pulses,secondsPerPulse*1000,performance.now());
       for(let i=0;i<total;i++){
         const timer=setTimeout(()=>{
           if(!scoreCountInActive)return;
@@ -1942,8 +1942,8 @@
         });
       } catch(err) { console.warn('Error leyendo notas de la partitura:', err); }
       if (tutorMidis.length) updateTutorFromPlayback([...new Set(tutorMidis)], tutorIndex == null ? Math.max(0,currentStepIndex) : tutorIndex);
-      if(hold)window.CrescendoScorePresentation?.showStep(osmdContainer,currentStepIndex);
-      else window.CrescendoScorePresentation?.startStep(osmdContainer,Math.max(0,currentStepIndex+1),stepSeconds);
+      if(hold)globalThis.CrescendoScorePresentation?.showStep(osmdContainer,currentStepIndex);
+      else globalThis.CrescendoScorePresentation?.startStep(osmdContainer,Math.max(0,currentStepIndex+1),stepSeconds);
       return stepSeconds;
     }
 
@@ -2098,7 +2098,7 @@
       try { osmd.cursor.reset(); osmd.cursor.hide(); } catch(e) {}
       currentStepIndex = -1;
       renderClickOverlay();
-      window.CrescendoScorePresentation?.setSteps(osmdContainer,scoreSteps,osmd.cursor);
+      globalThis.CrescendoScorePresentation?.setSteps(osmdContainer,scoreSteps,osmd.cursor);
     }
 
     function renderClickOverlay() {
