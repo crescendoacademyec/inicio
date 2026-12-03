@@ -107,48 +107,74 @@
   function setSourceCredit(container, xml) {
     if (!container) return;
     sourceCreditCleanups.get(container)?.();
-    container.querySelector('.crescendo-score-source-credit')?.remove();
+    container.querySelectorAll('[data-crescendo-source-credit-overlay="true"]').forEach(node => node.remove());
     container.parentElement?.querySelector('.crescendo-score-source-credit')?.remove();
     container.querySelectorAll('[data-crescendo-source-credit-hidden="true"]').forEach(node => {
       node.style.visibility = '';
       node.removeAttribute('data-crescendo-source-credit-hidden');
     });
     if (typeof xml !== 'string' || typeof DOMParser === 'undefined') return;
-    let credit = '';
+    let credit = '', title = '';
     try {
       const doc = new DOMParser().parseFromString(xml, 'application/xml');
       credit = doc.querySelector('identification > creator')?.textContent?.trim() || '';
+      title = doc.querySelector('work > work-title, movement-title')?.textContent?.trim() || '';
       if (!credit || doc.querySelector('parsererror')) return;
     } catch (_) { return; }
 
-    // OSMD replaces its SVG when zoom changes. Hide matching credit nodes after
-    // every render, otherwise the fixed HTML credit is accompanied by a fresh
-    // copy in the score (often directly on top of the tempo marking).
-    const hideRenderedCredits = () => {
-      container.querySelectorAll('svg text').forEach(node => {
-        if (node.textContent.replace(/\s+/g, ' ').trim() !== credit) return;
-        node.style.visibility = 'hidden';
-        node.setAttribute('data-crescendo-source-credit-hidden', 'true');
+    const normalize = value => String(value || '').replace(/\s+/g, ' ').trim();
+    // Put the visible credit inside the same SVG page as the title. It then
+    // follows document scrolling and OSMD zoom exactly like the score itself.
+    const renderCreditInScore = () => {
+      const svgs = [...container.querySelectorAll('svg')];
+      const textNodes = svgs.flatMap(svg => [...svg.querySelectorAll('text')]);
+      textNodes.forEach(node => {
+        if (node.hasAttribute('data-crescendo-source-credit-overlay')) return;
+        if (normalize(node.textContent) === normalize(credit)) {
+          node.style.visibility = 'hidden';
+          node.setAttribute('data-crescendo-source-credit-hidden', 'true');
+        }
       });
+
+      let titleNode = title && textNodes.find(node => normalize(node.textContent) === normalize(title));
+      let svg = titleNode?.ownerSVGElement || svgs[0];
+      if (!svg || svg.querySelector('[data-crescendo-source-credit-overlay="true"]')) return;
+
+      const ns = 'http://www.w3.org/2000/svg';
+      const label = document.createElementNS(ns, 'text');
+      label.textContent = credit;
+      label.setAttribute('data-crescendo-source-credit-overlay', 'true');
+      label.setAttribute('aria-label', `Fuente: ${credit}`);
+      label.setAttribute('text-anchor', 'end');
+      label.setAttribute('fill', '#161616');
+      label.setAttribute('stroke', '#fff');
+      label.setAttribute('stroke-width', '4');
+      label.setAttribute('stroke-linejoin', 'round');
+      label.setAttribute('paint-order', 'stroke');
+      label.setAttribute('font-family', "Georgia, 'Times New Roman', serif");
+      label.setAttribute('font-size', '14');
+      label.setAttribute('pointer-events', 'none');
+
+      const viewBox = svg.viewBox?.baseVal;
+      const width = viewBox?.width || Number.parseFloat(svg.getAttribute('width')) || container.scrollWidth;
+      let titleBottom = 0;
+      try {
+        const titleBox = titleNode?.getBBox();
+        if (titleBox && Number.isFinite(titleBox.y + titleBox.height)) titleBottom = titleBox.y + titleBox.height;
+      } catch (_) {}
+      label.setAttribute('x', String(Math.max(24, width - 24)));
+      label.setAttribute('y', String(titleBottom > 0 ? titleBottom + 24 : 88));
+      svg.appendChild(label);
     };
-    hideRenderedCredits();
+    renderCreditInScore();
     const observer = typeof MutationObserver === 'function'
-      ? new MutationObserver(hideRenderedCredits)
+      ? new MutationObserver(renderCreditInScore)
       : null;
     observer?.observe(container, { childList: true, characterData: true, subtree: true });
-    const label = document.createElement('div');
-    label.className = 'crescendo-score-source-credit';
-    label.textContent = credit;
-    label.setAttribute('aria-label', `Fuente: ${credit}`);
-    // The score container is scrollable. Keep the credit in its stable parent
-    // viewport so zoom/reflow and vertical scrolling cannot carry it with the SVG.
-    const host = container.parentElement || container;
-    if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
-    host.appendChild(label);
 
     sourceCreditCleanups.set(container, () => {
       observer?.disconnect();
-      label.remove();
+      container.querySelectorAll('[data-crescendo-source-credit-overlay="true"]').forEach(node => node.remove());
       container.querySelectorAll('[data-crescendo-source-credit-hidden="true"]').forEach(node => {
         node.style.visibility = '';
         node.removeAttribute('data-crescendo-source-credit-hidden');
@@ -186,7 +212,6 @@
     .osmd-cursor{visibility:hidden!important}
     #scorePlayControls{z-index:1000!important;isolation:isolate}
     #osmdContainer{position:relative;z-index:0}
-    .crescendo-score-source-credit{position:absolute;top:96px;right:26px;z-index:20;max-width:70%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#161616;background:rgba(255,255,255,.94);padding:1px 3px;border-radius:2px;font:14px/1.2 Georgia,'Times New Roman',serif;pointer-events:none;text-align:right}
     .score-play-controls #scoreZoomInBtn svg,.score-play-controls #scoreZoomOutBtn svg{width:19px;height:19px;margin:-3px;stroke:currentColor;stroke-width:2.5;fill:none;overflow:visible;flex:none}
     .crescendo-score-countdown{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;pointer-events:none;overflow:hidden;background:radial-gradient(circle,rgba(255,253,248,.92) 0,rgba(255,253,248,.54) 88px,rgba(255,253,248,0) 190px)}
     .crescendo-score-countdown[hidden]{display:none}
