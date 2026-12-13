@@ -78,7 +78,7 @@ webClearBtn.addEventListener('click', function() {
 
 // ---------- CAMBIO DE MODO (Principiante / Intermedio / Pro) ----------
 function setMode(mode, preserveDisplay = true) {
-  currentMode = mode; currentMidiRange = RANGES[currentMode];
+  currentMode = mode; currentMidiRange = scorePianoVisual.rangeFor(RANGES[currentMode]);
   [['beginner',modeBeginnerBtn],['intermediate',modeIntermediateBtn],['pro',modeProBtn]].forEach(([m,b])=>{const on=m===mode;b.classList.toggle('active',on);b.setAttribute('aria-selected',String(on))});
   if(!preserveDisplay && !savedSettings.display){ currentDisplay = mode==='beginner'?'mostrar':mode==='intermediate'?'mostrar':'ocultar'; noteDisplaySelect.value=currentDisplay; qsNotes.sync(); }
   requestAnimationFrame(()=>buildKeyboard(currentMidiRange.min,currentMidiRange.max)); saveSettings();

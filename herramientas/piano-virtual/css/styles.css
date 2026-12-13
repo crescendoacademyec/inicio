@@ -1074,6 +1074,21 @@
     background: transparent;
     padding:0 6px 4px;
   }
+  .piano-wrap.is-score-visual {
+    display:flex;
+    flex:0 0 auto;
+    flex-direction:column;
+    max-height:none;
+  }
+  .score-piano-roll {
+    display:block;
+    width:100%;
+    height:clamp(112px,22vh,230px);
+    background:linear-gradient(180deg,#171c24,#101217);
+    border-radius:8px 8px 0 0;
+  }
+  .score-piano-roll[hidden]{display:none}
+  .piano-wrap.is-score-visual #keyboard{height:clamp(104px,17vh,190px);flex:none}
   #keyboard.show-hand-left .white-key.hand-left{
     background:linear-gradient(180deg, color-mix(in srgb, var(--hand-left-color) 45%, var(--white-key)) 0%, color-mix(in srgb, var(--hand-left-color) 45%, var(--white-key)) 85%, var(--white-key-shadow) 100%);
   }
@@ -1400,6 +1415,16 @@
 #keyboard .black-key.active.played-hand-left { background:color-mix(in srgb,var(--hand-left-color) 72%,black) !important; box-shadow:0 0 12px var(--hand-left-color) !important; }
 #keyboard .white-key.active.played-hand-right { background:color-mix(in srgb,var(--hand-right-color) 58%,white) !important; box-shadow:0 0 12px var(--hand-right-color) !important; }
 #keyboard .black-key.active.played-hand-right { background:color-mix(in srgb,var(--hand-right-color) 72%,black) !important; box-shadow:0 0 12px var(--hand-right-color) !important; }
+
+.is-score-visual #keyboard .active.score-note-left {
+  background:color-mix(in srgb,var(--hand-left-color) 66%,white) !important;
+  box-shadow:inset 0 0 5px #fff9,0 0 16px var(--hand-left-color) !important;
+}
+.is-score-visual #keyboard .active.score-note-right {
+  background:color-mix(in srgb,var(--hand-right-color) 66%,white) !important;
+  box-shadow:inset 0 0 5px #fff9,0 0 16px var(--hand-right-color) !important;
+}
+@media(max-width:700px){.piano-wrap.is-score-visual{flex:0 0 auto;max-height:none}}
 
 /* Original compact sound selector, with the requested black surface. */
 #qsInstrumentBox,#qsInstrumentDropdown{background:#111}

@@ -1692,6 +1692,25 @@
     // ---------- SONIDO PARA LA PRÁCTICA DE PARTITURAS (sostenido hasta apagarlo) ----------
     const scoreActiveNotes = new Map(); // midi -> nodo de audio activo
     const scoreHighlightMidis = new Set(); // midis actualmente resaltados en diapasón/pentagrama
+    let scorePreviewCells = [];
+    const scoreVisualEnabled = window.CrescendoScorePresentation.visualMode(
+      document.getElementById('scoreVisualModeBtn'), () => { updateScorePreview(); draw(); }
+    );
+
+    function updateScorePreview(){
+      scorePreviewCells = [];
+      if (!scorePlaying || !scoreVisualEnabled()) return;
+      const next = window.CrescendoScorePresentation.nextPlayedStep(
+        scoreSteps, currentStepIndex, loopEnabled ? loopStart : null, loopEnabled ? loopEnd : null
+      );
+      if (next < 0) return;
+      const step = scoreSteps[next];
+      const noteIndex = scoreSteps.slice(0,next).filter(entry => entry.midis?.length).length;
+      const plan = tutorPlan[noteIndex];
+      const known = plan?.event.notes;
+      const match = known?.length === step.midis.length && known.every(note => step.midis.includes(note.midi));
+      scorePreviewCells = (match ? plan.assignment : assignmentForDynamicEvent(tutorEventFromMidis(step.midis)))?.recs || [];
+    }
 
     function scoreNoteOn(midi) {
       const ctx = ensureCtx();
@@ -1772,8 +1791,6 @@
     let loopEnabled = false;
     let loopPassCount = 0;
     let scoreStartedMetro = false;
-    let scoreCountInTimers = [];
-    let scoreCountInActive = false;
 
     function updateLoopUI() {
       scoreLoopStartBtn.classList.toggle('marked', loopStart !== null);
@@ -1834,12 +1851,7 @@
       }
     }
 
-    function stopScoreCountIn(){
-      scoreCountInTimers.forEach(t=>clearTimeout(t));
-      scoreCountInTimers=[];
-      scoreCountInActive=false;
-      globalThis.CrescendoScorePresentation?.stopCountIn();
-    }
+    function stopScoreCountIn(){window.CrescendoScorePresentation.stopCountIn();if(!metroRunning)showMetroBeat(0);if(scoreStatus.textContent==='Conteo previo')scoreStatus.textContent='';}
     function stopScoreOwnedMetro(){
       try{
         if(scoreStartedMetro && typeof stopMetro==='function' && typeof metroRunning!=='undefined' && metroRunning) stopMetro();
@@ -1848,6 +1860,7 @@
     }
     function stopPlaybackAudio() {
       scorePlaying = false;
+      if (scorePreviewCells.length) { scorePreviewCells = []; draw(); }
       globalThis.CrescendoScorePresentation?.stop(osmdContainer,false);
       stopScoreCountIn();
       if (scorePlaybackTimer) { clearTimeout(scorePlaybackTimer); scorePlaybackTimer = null; }
@@ -1881,42 +1894,25 @@
       return limit>0 && loopPassCount>=limit;
     }
 
-    function prepareSynchronizedMetro(){
+    function prepareSynchronizedMetro(at,timing){
       if(!scoreSyncMetro?.checked)return;
       try{
         if(typeof setMetroBpm==='function')setMetroBpm(getTempo());
         if(typeof metroRunning!=='undefined' && !metroRunning && typeof startMetro==='function'){
-          startMetro(); scoreStartedMetro=true;
+          startMetro(at,timing); scoreStartedMetro=true;
         }
       }catch(e){console.warn('No se pudo sincronizar el metrónomo:',e)}
     }
 
-    function runScoreCountIn(onDone){
-      stopScoreCountIn();
-      const measures=Math.max(0,+(scoreCountIn?.value||0));
-      if(!measures){onDone();return;}
-      const meter=(document.getElementById('metroMeter')?.value||'4/4');
-      const [numRaw,denRaw]=meter.split('/').map(Number), num=numRaw||4, den=denRaw||4;
-      let pulses=num, secondsPerPulse=(60/getTempo())*(4/den);
-      if(num===6 && den===8){pulses=2;secondsPerPulse=(60/getTempo())*1.5;}
-      const total=pulses*measures;
-      scoreCountInActive=true;
-      if(scoreStatus)scoreStatus.textContent=`Entrada · ${measures} compás${measures===1?'':'es'}`;
-      globalThis.CrescendoScorePresentation?.runCountIn(total,pulses,secondsPerPulse*1000,performance.now());
-      for(let i=0;i<total;i++){
-        const timer=setTimeout(()=>{
-          if(!scoreCountInActive)return;
-          try{const c=ensureCtx(); if(typeof metroClick==='function')metroClick(c.currentTime+.005,i%pulses===0);}catch(e){}
-          if(scoreStatus)scoreStatus.textContent=`Entrada · ${Math.floor(i/pulses)+1}:${(i%pulses)+1}`;
-        },i*secondsPerPulse*1000);
-        scoreCountInTimers.push(timer);
-      }
-      const done=setTimeout(()=>{
-        scoreCountInActive=false;scoreCountInTimers=[];
-        if(scoreStatus)scoreStatus.textContent='';
-        onDone();
-      },total*secondsPerPulse*1000);
-      scoreCountInTimers.push(done);
+    function runScoreCountIn(done) {
+      const context = ensureCtx();
+      const bars = Math.max(0, Number(scoreCountIn.value) || 0);
+      const presentation = window.CrescendoScorePresentation;
+      const timing = presentation.countInTiming(osmd.cursor.Iterator, getTempo(), metroPulse.value, getMeterTiming(getTempo()));
+      scoreStatus.textContent = bars ? 'Conteo previo' : '';
+      presentation.runCountIn({ context, bars, timing, click: metroClick, onBeat: showMetroBeat,
+        onDone: (at, pulse) => { scoreStatus.textContent = ''; done(at, pulse); }
+      });
     }
 
     function triggerCurrentStepNotes(tempo, hold, tutorIndex = null) {
@@ -1942,9 +1938,11 @@
           });
         });
       } catch(err) { console.warn('Error leyendo notas de la partitura:', err); }
+      updateScorePreview();
       if (tutorMidis.length) updateTutorFromPlayback([...new Set(tutorMidis)], tutorIndex == null ? Math.max(0,currentStepIndex) : tutorIndex);
+      else if (scoreVisualEnabled()) draw();
       if(hold)globalThis.CrescendoScorePresentation?.showStep(osmdContainer,currentStepIndex);
-      else globalThis.CrescendoScorePresentation?.startStep(osmdContainer,Math.max(0,currentStepIndex+1),stepSeconds);
+      else globalThis.CrescendoScorePresentation?.startStep(osmdContainer,currentStepIndex,stepSeconds,loopEnabled&&currentStepIndex===loopEnd?loopStart:currentStepIndex+1);
       return stepSeconds;
     }
 
@@ -1960,7 +1958,8 @@
         fullStop();
         return;
       }
-      const durationSeconds = triggerCurrentStepNotes(getTempo(), false, currentStepIndex + 1);
+      currentStepIndex = Math.max(0,currentStepIndex);
+      const durationSeconds = triggerCurrentStepNotes(getTempo(), false, currentStepIndex);
       if (loopEnabled && loopEnd !== null && currentStepIndex >= loopEnd) {
         scorePlaybackTimer = setTimeout(() => {
           if (!scorePlaying) return;
@@ -1970,9 +1969,12 @@
         }, durationSeconds * 1000);
         return;
       }
-      osmd.cursor.next();
-      currentStepIndex++;
-      scorePlaybackTimer = setTimeout(scheduleScoreStep, durationSeconds * 1000);
+      scorePlaybackTimer = setTimeout(() => {
+        if (!scorePlaying) return;
+        osmd.cursor.next();
+        currentStepIndex++;
+        scheduleScoreStep();
+      }, durationSeconds * 1000);
     }
 
     function playFromCurrentPosition() {
@@ -1980,13 +1982,12 @@
       stopPlaybackAudio();
       stopScoreOwnedMetro();
       loopPassCount=0;
-      runScoreCountIn(()=>{
-        if (currentStepIndex === -1) osmd.cursor.reset();
-        osmd.cursor.show();
-        prepareSynchronizedMetro();
+      if (currentStepIndex === -1) osmd.cursor.reset();
+      osmd.cursor.show();
+      runScoreCountIn((at,timing)=>{
+        prepareSynchronizedMetro(at,timing);
         scorePlaying = true;
-        // El metrónomo agenda su primer click ~60 ms por delante; aproximamos el arranque musical a ese click.
-        scorePlaybackTimer=setTimeout(scheduleScoreStep,scoreSyncMetro?.checked?60:0);
+        scheduleScoreStep();
       });
     }
 
@@ -2066,6 +2067,7 @@
 
     let scoreSteps = [];
     function buildScoreStepMap() {
+      const previousStep = currentStepIndex;
       scoreSteps = [];
       if (!osmd || !osmd.cursor || !osmd.cursor.Iterator) return;
       try {
@@ -2073,19 +2075,24 @@
         osmd.cursor.show();
         const containerRect = osmdContainer.getBoundingClientRect();
         let guard = 0;const visited=[],visitIds=new Set();
-        while (!osmd.cursor.Iterator.EndReached && guard < 4000) {
+        while (!osmd.cursor.Iterator.EndReached && guard < 20000) {
           osmd.cursor.update();
       const routeVisit=osmd.cursor.Iterator.CrescendoVisit;if(Number.isInteger(routeVisit)&&!visitIds.has(routeVisit)){visitIds.add(routeVisit);visited.push(osmd.cursor.Iterator.CurrentMeasureIndex);}
           const cursorEl = osmd.cursor.cursorElement;
           if (cursorEl) {
             const r = cursorEl.getBoundingClientRect();
             if (r.width > 0 && r.height > 0) {
+              const midis = (osmd.cursor.Iterator.CurrentVoiceEntries || [])
+                .flatMap(entry => entry.Notes || [])
+                .filter(note => note.Pitch && !note.isRest?.())
+                .map(note => scoreMidiToSounding(note.Pitch.halfTone + 12));
               scoreSteps.push({
                 index: scoreSteps.length,
                 left: r.left - containerRect.left + osmdContainer.scrollLeft,
                 top: r.top - containerRect.top + osmdContainer.scrollTop,
                 width: Math.max(r.width, 10),
-                height: Math.max(r.height, 20)
+                height: Math.max(r.height, 20),
+                midis: [...new Set(midis)]
               });
             }
           }
@@ -2098,6 +2105,7 @@
     } catch(err) { console.warn('No se pudo generar mapa de clics:', err); scoreSteps = []; }
       try { osmd.cursor.reset(); osmd.cursor.hide(); } catch(e) {}
       currentStepIndex = -1;
+      if (previousStep >= 0 && previousStep < scoreSteps.length) jumpToStep(previousStep);
       renderClickOverlay();
       globalThis.CrescendoScorePresentation?.setSteps(osmdContainer,scoreSteps,osmd.cursor);
     }
@@ -2162,8 +2170,7 @@
       renderStaffNotes([],clef);
     }
 
-    pdfUpload.addEventListener('change', async function(e) {
-      const file = this.files[0];
+    async function loadScoreFile(file) {
       if (!file) return;
       const name = file.name.toLowerCase();
       const isPdf = name.endsWith('.pdf') || file.type === 'application/pdf';
@@ -2192,14 +2199,13 @@
           if(tutorXmlEvents.length)buildTutorPlan();
           await engine.load(content);
           osmdContainer.classList.add('visible');
-          engine.render();
-          globalThis.CrescendoScorePresentation?.setSourceCredit(osmdContainer,content);
-      window.CrescendoScoreRoute.install(engine,imported.playbackRoute);
-      osmdContainer.dataset.playbackRoute=(imported.playbackRoute||[]).join(',');
-          requestAnimationFrame(() => {
-            try { engine.render(); globalThis.CrescendoScorePresentation?.setSourceCredit(osmdContainer,content); buildScoreStepMap(); } catch(e) { console.warn('Error final render:', e); }
-          });
           scorePlayControls.classList.add('visible');
+          await new Promise(requestAnimationFrame);
+          engine.render();
+          window.CrescendoScoreRoute.install(engine,imported.playbackRoute);
+          osmdContainer.dataset.playbackRoute=(imported.playbackRoute||[]).join(',');
+          window.CrescendoScorePresentation.setSourceCredit(osmdContainer,content);
+          buildScoreStepMap();
           pdfClearBtn.classList.add('visible');
           scoreStatus.textContent = imported.format==='mei'?['MEI cargado.',...imported.warnings].join(' '):'';
           if(tutorStatusEl)tutorStatusEl.textContent=tutorXmlEvents.length?`Partitura lista para Tutor · ${tutorXmlEvents.length} eventos detectados.`:'Partitura lista. Para técnicas completas, usa .musicxml/.xml sin comprimir.';
@@ -2211,8 +2217,9 @@
           scoreStatus.textContent = 'No se pudo leer el archivo: ' + detail;
           osmdContainer.classList.remove('visible');
           scorePlayControls.classList.remove('visible');
+          return false;
         }
-        return;
+        return true;
       }
       if (isImage) {
         const url = URL.createObjectURL(file);
@@ -2229,7 +2236,14 @@
         return;
       }
       alert('Formato no soportado. Usa PDF, MusicXML (.xml / .musicxml / .mxl), MEI (.mei o .xml) o imagen (PNG, JPG, GIF, WEBP, BMP, SVG).');
-      this.value = '';
+      pdfUpload.value = '';
+    }
+    pdfUpload.addEventListener('change', () => loadScoreFile(pdfUpload.files[0]));
+    window.CrescendoScoreLibrary.mount((file, entry) => {
+      stopPlaybackAudio();
+      instrumentSel.value = 'violin';
+      instrumentSel.dispatchEvent(new Event('change'));
+      return loadScoreFile(file);
     });
 
     pdfClearBtn.addEventListener('click', function() {
@@ -2523,6 +2537,15 @@
           ctx.font=`900 12px Inter, sans-serif`;
         });
       }
+
+      scorePreviewCells.forEach(cell => {
+        const row = rows.findIndex(entry => entry.semi === cell.semi);
+        if (row < 0 || cell.string >= stringCount) return;
+        const { x, y } = cellCenter(row, cell.string);
+        const midi = pitches[cell.string] + cell.semi;
+        const label = cell.finger || midiLabel(midi);
+        window.CrescendoScorePresentation.paintPreview(ctx, x, y, RAD, label, scoreHighlightMidis.has(midi));
+      });
 
       // Origen y destino del ejercicio de cambio de posición
       if(shiftPracticeRunning&&shiftPracticePlan){

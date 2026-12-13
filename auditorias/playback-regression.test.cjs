@@ -12,7 +12,7 @@ function timers(){let id=0;const pending=new Map();return {pending,setTimeout:(f
 (async()=>{
  for(const app of ['diapason-virtual','bass-virtual','requinteando','folk-virtual'])for(const file of ['js/score.js','index.html']){
   const src=read('herramientas/'+app+'/'+file),heard=[];
-  const c=context({osmd:{cursor:{Iterator:iterator([note(4,true)])}},SCORE_OCTAVE_OFFSET:{test:-12},instrumentSel:{value:'test'},activeInstrument:()=>({writtenTranspose:12}),playNote:(m,d)=>heard.push([m,d]),scoreActiveHandles:[],setScoreHighlight(){}});
+  const c=context({osmd:{cursor:{Iterator:iterator([note(4,true)])}},SCORE_OCTAVE_OFFSET:{test:-12},instrumentSel:{value:'test'},activeInstrument:()=>({writtenTranspose:12}),playNote:(m,d)=>heard.push([m,d]),scoreActiveHandles:[],setScoreHighlight(){},updateScorePreview(){}});
   if(src.includes('function scoreOctaveOffset(')){c.scoreImportMetadata=null;vm.runInContext(src.match(/function scoreOctaveOffset\(\)\{[^}]*\}/)[0],c);}
   vm.runInContext(fn(src,'getCurrentStepData','scheduleScoreStep'),c);
   eq(c.triggerCurrentStepNotes(120),2,app+' '+file+' whole rest');eq(heard.length,0,'rest silent');
@@ -22,7 +22,7 @@ function timers(){let id=0;const pending=new Map();return {pending,setTimeout:(f
  }
  const t=timers(),attacks=[],releases=[];
  const src=read('herramientas/piano-virtual/js/tutor.js');
- const c=context({...t,osmd:{cursor:{Iterator:iterator([note(4,true)])}},shouldPlayScoreNote:()=>true,scoreNoteHand:()=> 'right',scoreActiveMidis:new Set(),keyElByMidi:{},noteOn:m=>attacks.push(m),noteOff:m=>releases.push(m),midiToInfo:m=>m,scorePlaying:false,scorePlaybackTimer:null,syncTransportButton(){}});
+ const c=context({...t,osmd:{cursor:{Iterator:iterator([note(4,true)])}},shouldPlayScoreNote:()=>true,scoreNoteHand:()=> 'right',scoreActiveMidis:new Set(),keyElByMidi:{},noteOn:m=>attacks.push(m),noteOff:m=>releases.push(m),midiToInfo:m=>m,scorePlaying:false,scorePlaybackTimer:null,syncTransportButton(){},clearCountIn(){},scorePianoVisual:{pause(){},showStep(){}},currentStepIndex:0,loopEnabled:false});
  vm.runInContext(read('herramientas/piano-virtual/js/score.js').split('// ---------- PARTITURA')[0]+'\nthis.scoreSoundingMidi=scoreSoundingMidi;',c);
  eq(c.scoreSoundingMidi(60),60,'piano concert pitch');vm.runInContext('scoreImportMetadata={soundOffset:-12}',c);eq(c.scoreSoundingMidi(60),48,'piano declared offset');vm.runInContext('scoreImportMetadata=null',c);
  vm.runInContext(src.slice(src.indexOf('const scoreReleaseTimers'),src.indexOf('function pausePlayback'))+fn(src,'triggerCurrentStepNotes','scheduleScoreStep'),c);
@@ -34,7 +34,7 @@ function timers(){let id=0;const pending=new Map();return {pending,setTimeout:(f
  c.stopPlaybackAudio();eq(t.pending.size,0,'stop cancels note releases');c.triggerCurrentStepNotes(120);eq(attacks.length,2,'seek into tie attacks');eq([...t.pending.values()][0].ms,500,'seek sustains remaining duration');
  c.triggerCurrentStepNotes(120);eq(t.pending.size,1,'no duplicate continuation timer');c.stopPlaybackAudio();
  c.osmd.cursor.Iterator=iterator([note(1)]);c.triggerCurrentStepNotes(120);c.triggerCurrentStepNotes(120);eq(t.pending.size,1,'same-pitch reattack replaces release');
- const strings=context({osmd:{cursor:{Iterator:iterator([note(4,true)])}},scoreMidiToSounding:m=>m,scoreNoteOn(){},scoreNoteOff(){},scoreActiveMidis:new Set(),updateTutorFromPlayback(){},currentStepIndex:0,setTimeout(){}});
+ const strings=context({osmd:{cursor:{Iterator:iterator([note(4,true)])}},scoreMidiToSounding:m=>m,scoreNoteOn(){},scoreNoteOff(){},scoreActiveMidis:new Set(),updateTutorFromPlayback(){},updateScorePreview(){},scoreVisualEnabled:()=>false,currentStepIndex:0,setTimeout(){}});
  vm.runInContext(fn(read('herramientas/cuerdas-frotadas/js/app.js'),'triggerCurrentStepNotes','scheduleScoreStep'),strings);eq(strings.triggerCurrentStepNotes(120),2,'strings whole rest');
  const it=iterator([note(4),note(1)]);it.CurrentSourceTimestamp={RealValue:0};it.clone=()=>({moveToNext(){},CurrentSourceTimestamp:{RealValue:.25},EndReached:false});eq(timing.stepSeconds(it,120),.5,'next onset, not sustain');
  it.clone=()=>({moveToNext(){},EndReached:true});it.CurrentMeasure={Duration:{RealValue:1},AbsoluteTimestamp:{RealValue:0}};it.CurrentSourceTimestamp={RealValue:.75};eq(timing.stepSeconds(it,120),.5,'end of measure');

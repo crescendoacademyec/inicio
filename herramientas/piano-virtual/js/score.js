@@ -58,7 +58,7 @@ const scoreStatus = document.getElementById('scoreStatus');
 const scoreHandMode=document.getElementById('scoreHandMode'),scoreCountIn=document.getElementById('scoreCountIn'),scoreMetroSync=document.getElementById('scoreMetroSync');
 const scoreLoopRepeats=document.getElementById('scoreLoopRepeats'),scoreAutoTempoStep=document.getElementById('scoreAutoTempoStep'),scoreAutoTempoEvery=document.getElementById('scoreAutoTempoEvery'),studyStatus=document.getElementById('studyStatus');
 const tutorMode=document.getElementById('tutorMode'),tutorHand=document.getElementById('tutorHand'),tutorLiveStatus=document.getElementById('tutorLiveStatus');
-let currentScoreName='Sin partitura'; let scoreStartedMetro=false; let loopCompletedCount=0; let countInTimerIds=[];
+let currentScoreName='Sin partitura'; let scoreStartedMetro=false; let loopCompletedCount=0;
 
 let currentPdfUrl = null;
 let currentImageUrl = null;
@@ -261,9 +261,9 @@ function shouldPlayScoreNote(midi,ve){
   if(tutorMode && tutorMode.value!=='off'){const target=tutorHand.value;const hand=scoreNoteHand(midi,ve);return target==='both'?false:hand!==target}
   const mode=scoreHandMode.value;return mode==='both'||scoreNoteHand(midi,ve)===mode
 }
-function clearCountIn(){countInTimerIds.forEach(clearTimeout);countInTimerIds=[];globalThis.CrescendoScorePresentation?.stopCountIn();if(!metroRunning)showMetroBeat(0)}
-function syncScoreMetronome(start){
-  if(start&&scoreMetroSync.checked){metroBpm.value=Math.round(getTempo()); if(!metroRunning){setMetro(true);scoreStartedMetro=true}}
+function clearCountIn(){window.CrescendoScorePresentation.stopCountIn();if(!metroRunning)showMetroBeat(0)}
+function syncScoreMetronome(start, at, timing){
+  if(start&&scoreMetroSync.checked){metroBpm.value=Math.round(getTempo()); if(!metroRunning){setMetro(true,at,timing);scoreStartedMetro=true}}
   else if(!start&&scoreStartedMetro){setMetro(false);scoreStartedMetro=false}
 }
 function getMeterTiming(bpmValue=+metroBpm.value||80){
@@ -279,12 +279,15 @@ function getMeterTiming(bpmValue=+metroBpm.value||80){
   pulses=Math.max(1,Math.round(pulses));
   return {numerator,denominator,pulses,secondsPerPulse:60/Math.max(15,Math.min(300,bpmValue)),pulseQuarterLength};
 }
-function runCountIn(done){
-  clearCountIn(); const bars=Math.max(0,Math.min(2,+scoreCountIn.value||0)); if(!bars){done();return}
-  const timing=getMeterTiming(getTempo()),beats=timing.pulses,tempo=getTempo(),ms=timing.secondsPerPulse*1000,total=bars*beats; studyStatus.textContent=`Count-in ${bars} compás${bars>1?'es':''}`;
-  const ctx=ensureCtx(),start=ctx.currentTime+.08; for(let i=0;i<total;i++){metroClick(start+i*timing.secondsPerPulse,i%beats===0);const id=setTimeout(()=>{showMetroBeat((i%beats)+1)},Math.max(0,(start-ctx.currentTime)*1000+i*ms));countInTimerIds.push(id)}
-  globalThis.CrescendoScorePresentation?.runCountIn(total,beats,ms,performance.now()+Math.max(0,(start-ctx.currentTime)*1000),i=>showMetroBeat((i%beats)+1));
-  countInTimerIds.push(setTimeout(()=>{studyStatus.textContent='';done()},Math.max(0,(start-ctx.currentTime)*1000+total*ms)));
+function runCountIn(done) {
+  const context = ensureCtx();
+  const bars = Math.max(0, Number(scoreCountIn.value) || 0);
+  const presentation = window.CrescendoScorePresentation;
+  const timing = presentation.countInTiming(osmd.cursor.Iterator, getTempo(), metroPulse.value, getMeterTiming(getTempo()));
+  studyStatus.textContent = bars ? 'Conteo previo' : '';
+  presentation.runCountIn({ context, bars, timing, click: metroClick, onBeat: showMetroBeat,
+    onDone: (at, pulse) => { studyStatus.textContent = ''; done(at, pulse); }
+  });
 }
 const PRACTICE_KEY='pianoVirtual_practiceDiary_v1'; let practiceSession=null;
 function loadPracticeDiary(){try{return JSON.parse(localStorage.getItem(PRACTICE_KEY)||'[]')}catch(e){return[]}}
