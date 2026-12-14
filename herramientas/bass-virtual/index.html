@@ -1465,6 +1465,7 @@
           </label>
           <input type="file" id="pdfUpload" accept=".pdf,.xml,.musicxml,.mxl,.mei,application/mei+xml,.png,.jpg,.jpeg,.gif,.webp,.bmp,.svg" class="file-input-hidden">
           <button type="button" class="score-feature-button" id="scoreVisualModeBtn" aria-pressed="false">Modo visual</button>
+          <button type="button" class="score-feature-button" id="scoreLibraryBtn" data-collection="bass" aria-haspopup="dialog">Biblioteca</button>
           <span class="score-status" id="scoreStatus"></span>
           <button type="button" class="pdf-clear-btn" id="pdfClearBtn" title="Quitar la partitura actual">
             <svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" stroke-width="2" fill="none">
@@ -1498,6 +1499,7 @@
 <script src="https://cdn.jsdelivr.net/npm/soundfont-player@0.12.0/dist/soundfont-player.min.js"></script>
   <script src="../../shared/score-playback-route.js?v=20261119-library"></script>
 <script src="../../shared/score-file-reader.js?v=20261203-duplicate-tab-1"></script>
+  <script src="../../shared/score-library.js?v=20261213-suzuki-bass"></script>
   <script src="../../shared/opensheetmusicdisplay-1.8.4.min.js?v=20261119-rest-placement"></script>
   <script src="../../shared/pitch-spelling.js?v=20261022-1"></script>
   <script src="../cuerdas-frotadas/js/live-staff.js?v=20261022-enharmonics-1"></script>
@@ -4116,8 +4118,7 @@
       renderStaffNotes([]);
     }
 
-    pdfUpload.addEventListener('change', async function(e) {
-      const file = this.files[0];
+    async function loadScoreFile(file) {
       if (!file) return;
       const name = file.name.toLowerCase();
       const isPdf = name.endsWith('.pdf') || file.type === 'application/pdf';
@@ -4166,8 +4167,9 @@
           scoreStatus.textContent = 'No se pudo leer el archivo: ' + detail;
           osmdContainer.classList.remove('visible');
           scorePlayControls.classList.remove('visible');
+          return false;
         }
-        return;
+        return true;
       }
       if (isImage) {
         const url = URL.createObjectURL(file);
@@ -4184,8 +4186,10 @@
         return;
       }
       alert('Formato no soportado. Usa PDF, MusicXML (.xml / .musicxml / .mxl), MEI (.mei o .xml) o imagen (PNG, JPG, GIF, WEBP, BMP, SVG).');
-      this.value = '';
-    });
+      pdfUpload.value = '';
+    }
+    pdfUpload.addEventListener('change', () => loadScoreFile(pdfUpload.files[0]));
+    window.CrescendoScoreLibrary.mount(loadScoreFile);
 
     pdfClearBtn.addEventListener('click', function() {
       resetScoreView();

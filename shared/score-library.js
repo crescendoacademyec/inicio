@@ -1,8 +1,9 @@
 (function () {
   'use strict';
 
-  const script = document.currentScript.src;
-  const catalogUrl = new URL('score-library.json?v=20261213', script);
+  const script = new URL(document.currentScript.src);
+  const catalogUrl = new URL('score-library.json', script);
+  catalogUrl.search = script.search;
   const siteRoot = new URL('../', script);
   let catalogRequest;
 
