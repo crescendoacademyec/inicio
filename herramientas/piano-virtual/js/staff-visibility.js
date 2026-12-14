@@ -1,4 +1,4 @@
-/* Always start with the live staff visible; preserve the loaded viewer when toggling. */
+/* Keep the live staff toggle and its panel in sync. */
 (function(){
 'use strict';
 const button=document.getElementById('toggleLiveStaff');
@@ -11,6 +11,6 @@ function show(visible){
  button.setAttribute('aria-pressed',String(visible));
  button.title=visible?'Ocultar pentagrama':'Mostrar pentagrama';
 }
-show(true);
+show(!panel.hidden);
 button.addEventListener('click',()=>show(button.getAttribute('aria-pressed')!=='true'));
 })();

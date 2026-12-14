@@ -8,13 +8,13 @@
   <link rel="stylesheet" href="../../shared/header-icons.css?v=20260919-flat-logo-v2">
 <title>Piano Virtual Pro</title>
 <link rel="stylesheet" href="../../shared/piano-surface.css">
-<link rel="stylesheet" href="css/styles.css?v=20261213-visual">
+<link rel="stylesheet" href="css/styles.css?v=20261213-visual-layout">
 <link rel="stylesheet" href="css/chord-bank.css?v=20261019-initial-black">
 <link rel="stylesheet" href="../../shared/header-metronome.css?v=20260925-beat-stop">
   <link rel="stylesheet" href="../../shared/crescendo-identity.css?v=20261005-instrument-ui">
 <link rel="stylesheet" href="css/chrome-fit.css?v=20261019-16">
 <script defer src="js/chrome-fit.js?v=20261019-3"></script>
-<script defer src="js/staff-visibility.js?v=20261019-1"></script>
+<script defer src="js/staff-visibility.js?v=20261213-default-off"></script>
   <link rel="stylesheet" href="../../shared/score-document-heading.css?v=20261120-1">
 </head>
 <body>
@@ -197,7 +197,7 @@
       <span class="instrument-icon"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6m-5 0v6l-5 9a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-9V3M8 15h8"/></svg></span>
     </button>
 
-    <button type="button" id="toggleLiveStaff" class="instrument-box staff-toggle" aria-label="Mostrar pentagrama" aria-controls="liveStaffPanel" aria-pressed="true" title="Ocultar pentagrama">
+    <button type="button" id="toggleLiveStaff" class="instrument-box staff-toggle" aria-label="Mostrar pentagrama" aria-controls="liveStaffPanel" aria-pressed="false" title="Mostrar pentagrama">
       <span class="instrument-box-label">Grand Staff</span>
       <span class="instrument-icon"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18M3 8h18M3 11h18M3 14h18M3 17h18"/><g class="staff-icon-notes" stroke="currentColor"><path d="M10 16V7l7-2v9"/><ellipse cx="7.5" cy="17" rx="2.5" ry="1.7" fill="currentColor" stroke="none"/><ellipse cx="14.5" cy="15" rx="2.5" ry="1.7" fill="currentColor" stroke="none"/></g></svg></span>
     </button>
@@ -287,8 +287,8 @@
     </div>
   </div>
 
-  <div class="staff-wrap">
-    <div class="staff-left" id="liveStaffPanel">
+  <div class="staff-wrap staff-hidden">
+    <div class="staff-left" id="liveStaffPanel" hidden>
       <div id="staffSvg" role="img" aria-label="Gran pentagrama de piano"><div data-live-score></div><div data-live-labels></div></div>
     </div>
     <div class="staff-right">
@@ -395,7 +395,7 @@
           Cargar partitura
         </label>
         <input type="file" id="pdfUpload" accept=".pdf,.xml,.musicxml,.mxl,.mei,application/mei+xml,.png,.jpg,.jpeg,.gif,.webp,.bmp,.svg" class="file-input-hidden">
-        <button type="button" class="score-feature-button" id="scoreVisualModeBtn" aria-pressed="false">Modo visual</button>
+        <button type="button" class="score-feature-button" id="scoreVisualModeBtn" aria-pressed="false" aria-controls="scorePianoRoll osmdContainer">Modo visual</button>
           <button type="button" class="score-feature-button" id="scoreLibraryBtn" data-collection="piano" aria-haspopup="dialog">Biblioteca</button>
           <span class="score-status" id="scoreStatus"></span>
         <button type="button" class="pdf-clear-btn" id="pdfClearBtn" title="Quitar la partitura actual" aria-label="Quitar la partitura actual">
@@ -450,7 +450,7 @@
 <script src="js/staff.js?v=20261022-enharmonics-1"></script>
 <script src="js/midi.js"></script>
 <script src="js/score.js?v=20261213-visual"></script>
-<script src="js/score-visual.js?v=20261213"></script>
+<script src="js/score-visual.js?v=20261213-layout"></script>
 <script src="js/tutor.js?v=20261213-visual"></script>
 <script src="js/web.js?v=20261213-visual"></script>
 <script src="../../shared/rhythm-engine.js?v=20260918-locking-in"></script>

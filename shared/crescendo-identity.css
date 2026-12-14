@@ -316,3 +316,10 @@ body .legend .legend-item[aria-pressed="false"] {
   border-color: var(--gold, #dfb652) !important;
   box-shadow: 0 2px 8px rgba(0, 0, 0, .24);
 }
+.pdf-controls--compact > :is(label[for="pdfUpload"], .score-feature-button) {
+  min-height: 20px;
+  padding-block: 2px;
+}
+.pdf-controls--compact > .pdf-clear-btn {
+  padding-block: 3px;
+}

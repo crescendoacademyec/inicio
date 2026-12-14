@@ -3,6 +3,8 @@ const scorePianoVisual = (() => {
   const canvas = document.getElementById('scorePianoRoll');
   const context = canvas.getContext('2d');
   const keys = document.getElementById('keyboard');
+  const layout = canvas.closest('.app-content');
+  const modeButton = document.getElementById('scoreVisualModeBtn');
   let timeline = [];
   let starts = [];
   let frame = 0;
@@ -12,9 +14,10 @@ const scorePianoVisual = (() => {
   let noteMin = Infinity;
   let noteMax = -Infinity;
 
-  const visible = window.CrescendoScorePresentation.visualMode(document.getElementById('scoreVisualModeBtn'), active => {
+  const visible = window.CrescendoScorePresentation.visualMode(modeButton, active => {
+    modeButton.textContent = active ? 'Modo lectura' : 'Modo visual';
+    layout.classList.toggle('is-score-visual', active);
     canvas.hidden = !active;
-    canvas.parentElement.classList.toggle('is-score-visual', active);
     resizeKeyboard();
     if (active) refresh();
     else cancelAnimationFrame(frame);
@@ -65,7 +68,7 @@ const scorePianoVisual = (() => {
     context.setTransform(ratio, 0, 0, ratio, 0, 0);
     context.clearRect(0, 0, width, height);
 
-    const horizon = 4;
+    const horizon = Math.max(4, height / 40);
     const scale = (height - 2) / horizon;
     for (let beat = Math.ceil(position); beat <= position + horizon; beat++) {
       const y = height - (beat - position) * scale;
