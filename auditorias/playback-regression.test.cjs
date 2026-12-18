@@ -7,7 +7,7 @@ function eq(actual,expected,label){assert.deepEqual(actual,expected,label);count
 function near(actual,expected,label){assert(Math.abs(actual-expected)<1e-8,label+': '+actual);count++;}
 const note=(beats,rest=false)=>({Pitch:rest?null:{halfTone:48},Length:{RealValue:beats/4},isRest:()=>rest});
 function iterator(notes){return {CurrentVoiceEntries:[{Notes:notes}]};}
-function context(extra={}){const c={ScorePlaybackTiming:timing,console,...extra};vm.createContext(c);return c;}
+function context(extra={}){const c={ScorePlaybackTiming:timing,scoreTransport:{step:()=>0,stop(){},paused:false},console,...extra};vm.createContext(c);return c;}
 function timers(){let id=0;const pending=new Map();return {pending,setTimeout:(f,ms)=>{pending.set(++id,{f,ms});return id;},clearTimeout:i=>pending.delete(i)};}
 (async()=>{
  for(const app of ['diapason-virtual','bass-virtual','requinteando','folk-virtual'])for(const file of ['js/score.js','index.html']){
