@@ -443,6 +443,17 @@
         }
 
         /* transporte */
+        .player-volume {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            width: min(100%, 320px);
+            margin: 14px auto;
+            font-size: .85rem;
+        }
+        .player-volume input { min-width: 0; margin: 9px 0; }
+        .player-volume input:focus-visible { outline: 2px solid var(--accent); outline-offset: 5px; }
+        .player-volume output { width: 4ch; text-align: right; font-variant-numeric: tabular-nums; color: var(--accent); }
         .transport {
             display: flex;
             align-items: center;
@@ -776,6 +787,12 @@
                     <button class="step-btn" id="repeatBtn" title="Activar/desactivar loop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg></button>
                 </div>
 
+                <div class="player-volume">
+                    <label for="volumeSlider">Volumen</label>
+                    <input type="range" id="volumeSlider" min="0" max="100" step="1" value="100">
+                    <output id="volumeValue" for="volumeSlider">100%</output>
+                </div>
+
                 <!-- EXPORTAR -->
                 <div class="export-row">
                     <div class="export-scope">
@@ -899,6 +916,9 @@
             // --- Estado ---
             let audioFile = null;
             let audioBuffer = null;
+            const volumeSlider = document.getElementById('volumeSlider');
+            const volumeValue = document.getElementById('volumeValue');
+            let playbackGain = null;
             let audioCtx = null;
             let currentSource = null;
             let isPlaying = false;
@@ -1021,6 +1041,7 @@
                 if (!fallbackMedia) {
                     fallbackUrl = URL.createObjectURL(audioFile);
                     fallbackMedia = new Audio(fallbackUrl);
+                    fallbackMedia.volume = playbackLevel();
                     fallbackMedia.preload = 'auto';
                     fallbackMedia.preservesPitch = true;
                     fallbackMedia.mozPreservesPitch = true;
@@ -1184,7 +1205,12 @@
                     source.loopStart = loopA / processedTempo;
                     source.loopEnd = loopB / processedTempo;
                 }
-                source.connect(audioCtx.destination);
+                if (!playbackGain) {
+                    playbackGain = audioCtx.createGain();
+                    playbackGain.gain.value = playbackLevel();
+                    playbackGain.connect(audioCtx.destination);
+                }
+                source.connect(playbackGain);
                 return source;
             }
 
@@ -1465,8 +1491,22 @@
                 pitchPresets.querySelectorAll('[data-pitch]').forEach(b => b.classList.toggle('active', Number(b.dataset.pitch) === pv));
             }
 
+            function playbackLevel() {
+                return Number(volumeSlider.value) / 100;
+            }
+
+            function applyVolume() {
+                const level = playbackLevel();
+                volumeValue.textContent = volumeSlider.value + '%';
+                if (fallbackMedia) fallbackMedia.volume = level;
+                if (playbackGain) playbackGain.gain.setTargetAtTime(level, audioCtx.currentTime, 0.01);
+            }
+
+            volumeSlider.addEventListener('input', applyVolume);
+            volumeSlider.addEventListener('change', savePrefs);
+
             function savePrefs() {
-                try { localStorage.setItem(PREF_KEY, JSON.stringify({ tempo: tempoSlider.value, pitch: pitchSlider.value })); } catch (_) {}
+                try { localStorage.setItem(PREF_KEY, JSON.stringify({ tempo: tempoSlider.value, pitch: pitchSlider.value, volume: volumeSlider.value })); } catch (_) {}
             }
 
             function updateTempo(val, process = true) {
@@ -1765,6 +1805,8 @@
             // Preferencias y atajos
             try {
                 const p = JSON.parse(localStorage.getItem(PREF_KEY) || '{}');
+                if (p.volume != null) volumeSlider.value = p.volume;
+                applyVolume();
                 if (p.tempo) updateTempo(p.tempo, false);
                 updatePitch(0, false);
                 refreshPresetStates();
