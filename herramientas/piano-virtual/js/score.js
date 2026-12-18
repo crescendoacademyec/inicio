@@ -16,7 +16,6 @@ const imageContainer = document.getElementById('imageContainer');
 const imageViewer = document.getElementById('imageViewer');
 const scorePlayControls = document.getElementById('scorePlayControls');
 const scorePlayBtn = document.getElementById('scorePlayBtn');
-const scorePauseBtn = document.getElementById('scorePauseBtn');
 const scoreStopBtn = document.getElementById('scoreStopBtn');
 const scorePrevBtn = document.getElementById('scorePrevBtn');
 const scoreNextBtn = document.getElementById('scoreNextBtn');
@@ -281,7 +280,7 @@ function getMeterTiming(bpmValue=+metroBpm.value||80){
 }
 function runCountIn(done) {
   const context = ensureCtx();
-  const bars = Math.max(0, Number(scoreCountIn.value) || 0);
+  const bars = scoreTransport.start() ? 0 : Math.max(0, Number(scoreCountIn.value) || 0);
   const presentation = window.CrescendoScorePresentation;
   const timing = presentation.countInTiming(osmd.cursor.Iterator, getTempo(), metroPulse.value, getMeterTiming(getTempo()));
   studyStatus.textContent = bars ? 'Conteo previo' : '';

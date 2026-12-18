@@ -86,7 +86,7 @@
     state.line.style.height = `${Math.max(24, current.height)}px`;
   }
 
-  function startStep(host, index, durationSeconds, nextIndex = index + 1) {
+  function startStep(host, index, durationSeconds, nextIndex = index + 1, progress = 0) {
     const state = mount(host);
     if (!state || !state.steps.length) return;
     if (state.cursor?.cursorElement) state.cursor.cursorElement.style.visibility = 'hidden';
@@ -96,10 +96,10 @@
     state.nextIndex = nextIndex;
     const current = state.steps[state.index];
     if (!state.active || !sameSystem(previous, current) || current.left < previous.left) reveal(state);
-    state.startedAt = performance.now();
     state.duration = Math.max(0.001, Number(durationSeconds) || 0.25) * 1000;
+    state.startedAt = performance.now() - progress * state.duration;
     state.active = true;
-    place(state, state.index, 0);
+    place(state, state.index, progress);
     const tick = now => {
       if (!state.active) return;
       place(state, state.index, (now - state.startedAt) / state.duration);

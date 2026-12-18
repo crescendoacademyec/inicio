@@ -97,7 +97,12 @@
     const lv=levelInfo();
     app.innerHTML=`<section class="card">
       <header class="card-head"><div><div class="eyebrow">Nivel ${lv.id}</div><h2>${esc(lv.title)}</h2><p class="subtitle">${esc(lv.instr)}</p></div>${statsHtml()}</header>
-      ${modeTabs()}<div id="view"></div>
+      <div class="mode-row">${modeTabs()}
+        <label class="exercise-volume">Volumen
+          <input type="range" min="0" max="1" step="0.01" data-pref="volume" value="${Number(S.getPref('volume')??0.78)}">
+          <output>${Math.round(100*Number(S.getPref('volume')??0.78))}%</output>
+        </label>
+      </div><div id="view"></div>
     </section>`;
     if(state.mode==='practice') renderPractice();
     else if(state.mode==='learn') renderLearn();
@@ -422,7 +427,13 @@
   });
 
   app.addEventListener('input',e=>{
-    if(e.target.dataset.pref==='volume'){const v=Number(e.target.value);audio.setVolume(v);S.setPref('volume',v);}
+    if(e.target.dataset.pref==='volume'){
+      const v=Number(e.target.value);
+      audio.setVolume(v);
+      S.setPref('volume',v);
+      app.querySelectorAll('[data-pref="volume"]').forEach(slider=>slider.value=v);
+      app.querySelector('.exercise-volume output').textContent=Math.round(v*100)+'%';
+    }
   });
 
   document.addEventListener('keydown',e=>{

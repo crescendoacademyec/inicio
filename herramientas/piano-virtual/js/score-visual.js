@@ -112,10 +112,10 @@ const scorePianoVisual = (() => {
     if (motion) frame = requestAnimationFrame(refresh);
   }
 
-  function showStep(index, tempo, seconds, loopEnd) {
+  function showStep(index, tempo, seconds, loopEnd, progress = 0) {
     position = starts[index] ?? 0;
     lastStep = loopEnd;
-    motion = seconds > 0 ? { offset: position, start: performance.now(), tempo, length: seconds * tempo / 60 } : null;
+    motion = seconds > 0 ? { offset: position, start: performance.now() - progress * seconds * 1000, tempo, length: seconds * tempo / 60 } : null;
     refresh();
   }
 

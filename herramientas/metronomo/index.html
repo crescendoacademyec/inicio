@@ -684,11 +684,16 @@
     .rhythm-count-in{position:absolute;inset:0;z-index:6;display:grid;place-items:center;pointer-events:none;overflow:hidden;border-radius:8px;background:radial-gradient(circle,rgba(255,253,248,.94) 0,rgba(255,253,248,.6) 85px,rgba(255,253,248,0) 180px)}.rhythm-count-in[hidden]{display:none}.rhythm-count-in span{font:800 clamp(80px,10vw,124px)/1 sans-serif;color:#ad791d;text-shadow:0 2px 1px #fff,0 0 20px #fff;animation:rhythm-count-pulse 750ms ease-out both;transform-origin:center}@keyframes rhythm-count-pulse{0%{opacity:0;transform:scale(.7)}12%{opacity:1;transform:scale(1.08)}28%{opacity:1;transform:scale(1)}70%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.12)}}@media(prefers-reduced-motion:reduce){.rhythm-count-in span{animation-name:rhythm-count-fade}@keyframes rhythm-count-fade{0%,100%{opacity:0}12%,75%{opacity:1}}}
 </style>
     <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
-    <script src="../../shared/opensheetmusicdisplay-1.8.4.min.js?v=20261019-bravura-1"></script>
+    <script src="../../shared/score-transport.js?v=1"></script>
+<script src="../../shared/opensheetmusicdisplay-1.8.4.min.js?v=20261019-bravura-1"></script>
   <link rel="stylesheet" href="../../shared/crescendo-identity.css?v=20261004">
 
 <style>.rhythm-score-wrap>.rhythm-score-overlay{pointer-events:none}.integrated-tab{font-family:system-ui,sans-serif}.measure-selection{fill:#d5aa4526;stroke:#b88820;stroke-width:1;pointer-events:none}</style>
 <style>#rhythmMouse svg{width:22px;height:22px}.rhythm-tab-toggle{gap:6px;align-items:center;white-space:nowrap}.rhythm-tab-toggle input[type="checkbox"]{width:15px!important;height:15px!important;min-width:15px!important;min-height:0!important;margin:0;appearance:auto}</style><style>#rhythmScore.has-tab{max-height:var(--rhythm-system-height);height:auto}#rhythmScore.has-tab.has-multiple-systems{height:var(--rhythm-system-height)}</style><link rel="stylesheet" href="score-editor-workspace.css?v=20261122-generator-writing-1">
+<style>
+.rhythm-playback-controls #exerciseVolume{width:104px;min-height:28px;cursor:pointer;accent-color:var(--accent);padding:0;background:transparent;border:0}
+#exerciseLevel{width:4ch;font-size:.78rem;text-align:right;font-variant-numeric:tabular-nums}
+</style>
 </head>
 <body>
 
@@ -814,7 +819,7 @@
             <div class="score-credit-fields"><label>Título de la partitura<input id="rhythmTitleInput" type="text" maxlength="240" value="Ejercicio de ritmo"></label><label>Crédito<select id="rhythmCreditRole"><option value="transcriber">Transcripción</option><option value="composer">Composición</option><option value="arranger">Arreglo</option></select></label><label>Nombre para el crédito<input id="rhythmCreditName" type="text" maxlength="240" placeholder="Nombre de quien escribe o transcribe"></label></div>
             <div class="rhythm-score-wrap"><div class="rhythm-score" id="rhythmScore" aria-live="polite"></div><div class="rhythm-score-overlay" id="rhythmScoreOverlay" aria-label="Pulsa sobre el pentagrama para escribir o sobre sus barras para abrir las opciones del compás"></div></div>
             <div id="rhythmTab" class="rhythm-tab" hidden></div>
-            <div class="rhythm-lab-footer"><div class="rhythm-footer-status"><p class="rhythm-lab-status" id="rhythmStatus"></p><span id="rhythmSoundStatus" role="status" aria-live="polite"></span></div><div class="rhythm-playback-controls"><button type="button" id="rhythmListen" aria-label="Reproducir" title="Reproducir" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5 11 7-11 7Z"/></svg></button><button type="button" id="rhythmStop" aria-label="Detener" title="Detener"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1"/></svg></button><label class="rhythm-tab-toggle" hidden><input id="rhythmTabEnabled" type="checkbox" checked aria-label="Mostrar tablatura"> TAB</label><label for="rhythmPlaybackBpm">BPM</label><input id="rhythmPlaybackBpm" type="number" min="20" max="400" value="80" aria-label="Tempo de reproducción en BPM"><label for="rhythmSound">Sonido</label><select id="rhythmSound"><option value="piano">Piano</option><option value="guitar">Guitarra</option><option value="requinto">Requinto</option><option value="bass">Bajo</option><option value="violin">Violín</option><option value="ukulele">Ukelele</option></select></div></div>
+            <div class="rhythm-lab-footer"><div class="rhythm-footer-status"><p class="rhythm-lab-status" id="rhythmStatus"></p><span id="rhythmSoundStatus" role="status" aria-live="polite"></span></div><div class="rhythm-playback-controls"><button type="button" id="rhythmListen" aria-label="Reproducir" title="Reproducir" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5 11 7-11 7Z"/></svg></button><button type="button" id="rhythmStop" aria-label="Detener" title="Detener"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1"/></svg></button><label class="rhythm-tab-toggle" hidden><input id="rhythmTabEnabled" type="checkbox" checked aria-label="Mostrar tablatura"> TAB</label><label for="rhythmPlaybackBpm">BPM</label><input id="rhythmPlaybackBpm" type="number" min="20" max="400" value="80" aria-label="Tempo de reproducción en BPM"><label for="exerciseVolume">Volumen</label><input type="range" id="exerciseVolume" min="0" max="1.5" step="0.01" value="1"><output for="exerciseVolume" id="exerciseLevel">100%</output><label for="rhythmSound">Sonido</label><select id="rhythmSound"><option value="piano">Piano</option><option value="guitar">Guitarra</option><option value="requinto">Requinto</option><option value="bass">Bajo</option><option value="violin">Violín</option><option value="ukulele">Ukelele</option></select></div></div>
         </section>
 
         <div class="controls-grid">
@@ -980,8 +985,7 @@
     </div>
     <div class="score-reader-toolbar" id="scoreReaderToolbar" aria-label="Controles MusicXML">
         <button type="button" id="scorePrevNote" title="Evento anterior">⏮</button>
-        <button type="button" id="scoreReaderPlay" class="primary" title="Reproducir partitura">▶ Partitura</button>
-        <button type="button" id="scoreReaderPause" title="Pausar">⏸</button>
+        <button type="button" id="scoreReaderPlay" class="primary" title="Reproducir partitura">▶ Play</button>
         <button type="button" id="scoreReaderStop" title="Detener">■</button>
         <button type="button" id="scoreNextNote" title="Evento siguiente">⏭</button>
         <span class="score-bar-sep"></span>
@@ -1135,7 +1139,7 @@
         scoreBpmVal: document.getElementById('scoreBpmVal'), scorePlayBtn: document.getElementById('scorePlayBtn'), scoreTapBtn: document.getElementById('scoreTapBtn'), scoreMinus: document.getElementById('scoreMinus'), scorePlus: document.getElementById('scorePlus'),
         scoreBeatVis: document.getElementById('scoreBeatVis'), fsBeatVis: document.getElementById('fsBeatVis'),
         scoreReaderToolbar: document.getElementById('scoreReaderToolbar'), scoreReaderStatus: document.getElementById('scoreReaderStatus'),
-        scoreReaderPlay: document.getElementById('scoreReaderPlay'), scoreReaderPause: document.getElementById('scoreReaderPause'), scoreReaderStop: document.getElementById('scoreReaderStop'),
+        scoreReaderPlay: document.getElementById('scoreReaderPlay'), scoreReaderStop: document.getElementById('scoreReaderStop'),
         scorePrevNote: document.getElementById('scorePrevNote'), scoreNextNote: document.getElementById('scoreNextNote'), scoreLoopA: document.getElementById('scoreLoopA'), scoreLoopB: document.getElementById('scoreLoopB'), scoreLoopClear: document.getElementById('scoreLoopClear'),
         scoreCountIn: document.getElementById('scoreCountIn'), scoreSyncMetro: document.getElementById('scoreSyncMetro')
     };
@@ -1690,8 +1694,21 @@
     const playhead=document.createElement('div');playhead.className='rhythm-playhead';playhead.hidden=true;UI.rhythmScore.parentElement.appendChild(playhead);
     const countOverlay=document.createElement('div');countOverlay.className='rhythm-count-in';countOverlay.hidden=true;countOverlay.setAttribute('role','status');countOverlay.setAttribute('aria-live','polite');countOverlay.setAttribute('aria-atomic','true');UI.rhythmScore.parentElement.appendChild(countOverlay);let lastCountNumber=0;
     try{const saved=localStorage.getItem('crescendo-rhythm-sound');if(window.CrescendoRhythmAudio.instruments[saved])rhythmSound.value=saved;}catch(_){}
+    const exerciseVolume=document.getElementById('exerciseVolume');
+    const exerciseLevel=document.getElementById('exerciseLevel');
+    const exerciseGain=()=>Number(UI.volMaster.value)*Number(exerciseVolume.value);
+    function adjustExerciseVolume(){
+        exerciseLevel.textContent=Math.round(Number(exerciseVolume.value)*100)+'%';
+        if(exerciseBus) exerciseBus.gain.setTargetAtTime(exerciseGain(),exerciseContext.currentTime,.01);
+    }
+    try{exerciseVolume.value=localStorage.getItem('crescendo-exercise-volume')??'1';}catch(_){}
+    adjustExerciseVolume();
+    exerciseVolume.addEventListener('input',()=>{
+        adjustExerciseVolume();
+        try{localStorage.setItem('crescendo-exercise-volume',exerciseVolume.value);}catch(_){}
+    });
     rhythmAudio=window.CrescendoRhythmAudio.createPlayer({
-      getContext:()=>{if(!exerciseContext){exerciseContext=new (window.AudioContext||window.webkitAudioContext)();exerciseBus=exerciseContext.createGain();exerciseBus.connect(exerciseContext.destination);}exerciseBus.gain.value=Number(UI.volMaster.value);return exerciseContext;},
+      getContext:()=>{if(!exerciseContext){exerciseContext=new (window.AudioContext||window.webkitAudioContext)();exerciseBus=exerciseContext.createGain();exerciseBus.connect(exerciseContext.destination);}exerciseBus.gain.value=exerciseGain();return exerciseContext;},
       loadInstrument:(ctx,name)=>{if(!window.Soundfont)throw Error('No se pudo cargar el sonido. Comprueba tu conexión.');return window.Soundfont.instrument(ctx,name,{soundfont:'MusyngKite',destination:exerciseBus});},
       volume:()=>1,clickDestination:()=>exerciseBus,
       onState:(state,error)=>{
@@ -1704,7 +1721,7 @@
       },
       onProgress:(beat,count)=>{
         if(tempo!==rhythmPlaybackTempo){rhythmAudio.stop();return;}
-        if(exerciseBus&&Math.abs(exerciseBus.gain.value-Number(UI.volMaster.value))>.001)exerciseBus.gain.setTargetAtTime(Number(UI.volMaster.value),exerciseContext.currentTime,.01);
+        if(exerciseBus&&Math.abs(exerciseBus.gain.value-exerciseGain())>.001)exerciseBus.gain.setTargetAtTime(exerciseGain(),exerciseContext.currentTime,.01);
         if(count){playhead.hidden=true;rhythmSoundStatus.textContent='';countOverlay.hidden=false;if(count.count!==lastCountNumber){lastCountNumber=count.count;const number=document.createElement('span');number.textContent=String(count.count);number.setAttribute('aria-label','Conteo previo: '+count.count+' de '+count.total);const meter=rhythmTimeline().meters[0];number.style.animationDuration=(60000/tempo*4/meter.bottom)+'ms';countOverlay.replaceChildren(number);}return;}
         countOverlay.hidden=true;
         rhythmSoundStatus.textContent='';const timeline=rhythmTimeline(),position=timeline.locate(beat),bar=position.bar,capacity=timeline.capacities[bar],boxes=[...UI.rhythmScore.querySelectorAll('.rhythm-measure-hit')].filter(el=>Number(el.dataset.bar)===bar);if(!boxes.length){playhead.hidden=true;return;}
@@ -1754,7 +1771,8 @@
     // --- Lector avanzado: imagen, PDF, MusicXML y MXL ---
     let loadedScoreURL = null, loadedScoreType = null, loadedScoreFileName = '', scoreZoom = 100;
     let scoreOsmd = null, scoreXmlText = '', scoreEvents = [], scoreEventIndex = 0;
-    let scorePlaybackTimer = null, scorePlaybackPaused = false, scoreLoopStart = null, scoreLoopEnd = null;
+    const readerTransport = createScoreTransport(UI.scoreReaderPlay, startScorePlayback, pauseScorePlayback);
+    let scorePlaybackTimer = null, scoreLoopStart = null, scoreLoopEnd = null;
     let scoreMetroStartedByReader = false;
 
     function openScoreView() { UI.scoreView.classList.add('open'); }
@@ -1768,7 +1786,7 @@
         if(loadedScoreURL){ try{URL.revokeObjectURL(loadedScoreURL);}catch(_){} loadedScoreURL=null; }
     }
     function resetMusicXmlState(){
-        clearTimeout(scorePlaybackTimer); scorePlaybackTimer=null; scorePlaybackPaused=false;
+        clearTimeout(scorePlaybackTimer); scorePlaybackTimer=null; readerTransport.stop();
         scoreEvents=[]; scoreEventIndex=0; scoreLoopStart=null; scoreLoopEnd=null; scoreXmlText=''; scoreOsmd=null;
         if(UI.scoreReaderToolbar) UI.scoreReaderToolbar.classList.remove('visible');
         setScoreReaderStatus('');
@@ -1899,38 +1917,45 @@
     }
     function stepScore(delta){
         if(!scoreEvents.length)return;
+        pauseScorePlayback(); readerTransport.stop();
         scoreEventIndex=Math.max(0,Math.min(scoreEvents.length-1,scoreEventIndex+delta)); syncOsmdCursorToIndex();
     }
     function stopScorePlayback(){
-        clearTimeout(scorePlaybackTimer); scorePlaybackTimer=null; scorePlaybackPaused=false; scoreEventIndex=scoreLoopStart??0; syncOsmdCursorToIndex();
+        clearTimeout(scorePlaybackTimer); scorePlaybackTimer=null; readerTransport.stop(); scoreEventIndex=0; syncOsmdCursorToIndex();
         if(scoreMetroStartedByReader && isPlaying){toggleMetronome(); scoreMetroStartedByReader=false;}
     }
-    function pauseScorePlayback(){ clearTimeout(scorePlaybackTimer); scorePlaybackTimer=null; scorePlaybackPaused=true; }
+    function pauseScorePlayback(){
+        clearTimeout(scorePlaybackTimer);
+        scorePlaybackTimer=null;
+        readerTransport.stop(true);
+        if(scoreMetroStartedByReader && isPlaying) toggleMetronome();
+        scoreMetroStartedByReader=false;
+    }
     function scoreEventMs(ev){ return Math.max(60,(ev?.quarterDuration||1)*(60000/Math.max(20,tempo))); }
     function scheduleScoreEvent(){
         if(!scoreEvents.length)return;
         syncOsmdCursorToIndex();
-        const ev=scoreEvents[scoreEventIndex];
+        const ms=scoreEventMs(scoreEvents[scoreEventIndex]);
+        const progress=readerTransport.step(ms/1000);
         scorePlaybackTimer=setTimeout(()=>{
             if(scoreLoopEnd!==null && scoreEventIndex>=scoreLoopEnd && scoreLoopStart!==null) scoreEventIndex=scoreLoopStart;
             else if(scoreEventIndex<scoreEvents.length-1) scoreEventIndex++;
             else { stopScorePlayback(); return; }
             scheduleScoreEvent();
-        },scoreEventMs(ev));
+        },ms*(1-progress));
     }
     async function startScorePlayback(){
         if(!scoreEvents.length)return;
-        clearTimeout(scorePlaybackTimer); scorePlaybackPaused=false;
+        clearTimeout(scorePlaybackTimer);
+        const resuming=readerTransport.start();
         const countInBars=parseInt(UI.scoreCountIn?.value||0,10);
         if(UI.scoreSyncMetro?.checked && !isPlaying){ toggleMetronome(); scoreMetroStartedByReader=true; }
-        if(countInBars>0){
+        if(!resuming && countInBars>0){
             const beats=mainMeter().capacity; const wait=countInBars*beats*(60000/Math.max(20,tempo));
             setScoreReaderStatus(`Count-in · ${countInBars} compás${countInBars>1?'es':''}`);
             scorePlaybackTimer=setTimeout(scheduleScoreEvent,wait);
         }else scheduleScoreEvent();
     }
-    UI.scoreReaderPlay?.addEventListener('click',startScorePlayback);
-    UI.scoreReaderPause?.addEventListener('click',pauseScorePlayback);
     UI.scoreReaderStop?.addEventListener('click',stopScorePlayback);
     UI.scorePrevNote?.addEventListener('click',()=>stepScore(-1));
     UI.scoreNextNote?.addEventListener('click',()=>stepScore(1));

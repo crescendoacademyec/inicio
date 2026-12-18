@@ -83,3 +83,9 @@ a{color:inherit}
 .ear-training-page .practice-lab .cp-staff[data-cp-xml]>div{transform:none}
 
 .mode-tabs .settings-tab{flex:0 0 44px;padding:0;display:grid;place-items:center;font-size:26px;line-height:1;letter-spacing:0}.mode-tabs .settings-tab:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+
+.mode-row{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;margin:20px 0}
+.mode-row .mode-tabs{flex:1 1 400px;min-width:0;margin:0}
+.exercise-volume{display:flex;align-items:center;gap:8px;margin-left:auto;font-size:.82rem;font-weight:600}
+.exercise-volume input{width:clamp(88px,10vw,138px);padding:0;cursor:pointer;accent-color:var(--accent)}
+.exercise-volume output{width:4ch;text-align:right;font-variant-numeric:tabular-nums}

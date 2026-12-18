@@ -1063,6 +1063,10 @@
 
     let audioCtx=null;
     let masterBus=null;
+    let instrumentBus=null;
+    volumeSlider.addEventListener('input',()=>{
+      if(instrumentBus) instrumentBus.gain.setTargetAtTime(Number(volumeSlider.value)/10,audioCtx.currentTime,.015);
+    });
     let sfPlayer=null;
     let sfLoading=false;
 
@@ -1071,6 +1075,9 @@
         audioCtx = new (window.AudioContext || window.webkitAudioContext)();
         masterBus = audioCtx.createGain();
         masterBus.gain.value = 1;
+        instrumentBus = audioCtx.createGain();
+        instrumentBus.gain.value = Number(volumeSlider.value)/10;
+        instrumentBus.connect(masterBus);
         const limiter = audioCtx.createDynamicsCompressor();
         limiter.threshold.setValueAtTime(-6, audioCtx.currentTime);
         limiter.knee.setValueAtTime(12, audioCtx.currentTime);
@@ -1111,7 +1118,7 @@
       };
       const soundName = sfMap[instrumentKey] ? sfMap[instrumentKey][articulation] : 'violin';
 
-      Soundfont.instrument(ctx, soundName, { destination: masterBus })
+      Soundfont.instrument(ctx, soundName, { destination: instrumentBus })
         .then(instrument => {
           sfPlayer = instrument;
           sfLoading = false;
@@ -1130,12 +1137,11 @@
     function playNote(midi, duration = 1.8){
       const ctx = ensureCtx();
       if(!ctx) return;
-      const vol = parseFloat(volumeSlider.value) / 10;
-      if(isNaN(vol) || vol <= 0) return;
+
 
       if(sfPlayer){
         try {
-          const sfNote = sfPlayer.play(midi, ctx.currentTime, { gain: vol });
+          const sfNote = sfPlayer.play(midi, ctx.currentTime, { gain: 1 });
           if(sfNote){
             setTimeout(() => {
               try {
@@ -1158,11 +1164,11 @@
       osc.type = 'sine';
       osc.frequency.value = freq;
       gain.gain.setValueAtTime(0, ctx.currentTime);
-      gain.gain.linearRampToValueAtTime(vol * 0.3, ctx.currentTime + 0.02);
-      gain.gain.linearRampToValueAtTime(vol * 0.3, ctx.currentTime + duration - 0.08);
+      gain.gain.linearRampToValueAtTime(0.3, ctx.currentTime + 0.02);
+      gain.gain.linearRampToValueAtTime(0.3, ctx.currentTime + duration - 0.08);
       gain.gain.linearRampToValueAtTime(0, ctx.currentTime + duration);
       osc.connect(gain);
-      gain.connect(masterBus);
+      gain.connect(instrumentBus);
       osc.start(ctx.currentTime);
       osc.stop(ctx.currentTime + duration);
     }
@@ -1509,7 +1515,7 @@
     const scoreStatus = document.getElementById('scoreStatus');
     const scorePlayControls = document.getElementById('scorePlayControls');
     const scorePlayBtn = document.getElementById('scorePlayBtn');
-    const scorePauseBtn = document.getElementById('scorePauseBtn');
+    const scoreTransport = createScoreTransport(scorePlayBtn, playFromCurrentPosition, pausePlayback);
     const scoreStopBtn = document.getElementById('scoreStopBtn');
     const scorePrevBtn = document.getElementById('scorePrevBtn');
     const scoreNextBtn = document.getElementById('scoreNextBtn');
@@ -1715,14 +1721,13 @@
     function scoreNoteOn(midi) {
       const ctx = ensureCtx();
       if (!ctx) return;
-      const vol = parseFloat(volumeSlider.value) / 10;
-      if (isNaN(vol) || vol <= 0) return;
+
       scoreNoteOff(midi);
       scoreHighlightMidis.add(midi);
       draw();
       if (sfPlayer) {
         try {
-          const sfNote = sfPlayer.play(midi, ctx.currentTime, { gain: vol });
+          const sfNote = sfPlayer.play(midi, ctx.currentTime, { gain: 1 });
           if (sfNote) {
             scoreActiveNotes.set(midi, { type: 'sf', node: sfNote });
             return;
@@ -1736,9 +1741,9 @@
       osc.type = 'sine';
       osc.frequency.value = freq;
       gain.gain.setValueAtTime(0, ctx.currentTime);
-      gain.gain.linearRampToValueAtTime(vol * 0.3, ctx.currentTime + 0.02);
+      gain.gain.linearRampToValueAtTime(0.3, ctx.currentTime + 0.02);
       osc.connect(gain);
-      gain.connect(masterBus);
+      gain.connect(instrumentBus);
       osc.start(ctx.currentTime);
       scoreActiveNotes.set(midi, { type: 'osc', osc, gain });
     }
@@ -1858,7 +1863,11 @@
       }catch(e){}
       scoreStartedMetro=false;
     }
-    function stopPlaybackAudio() {
+    const scoreReleases = new Set();
+    function stopPlaybackAudio(keepPosition = false) {
+      scoreTransport.stop(keepPosition);
+      scoreReleases.forEach(clearTimeout);
+      scoreReleases.clear();
       scorePlaying = false;
       if (scorePreviewCells.length) { scorePreviewCells = []; draw(); }
       globalThis.CrescendoScorePresentation?.stop(osmdContainer,false);
@@ -1867,7 +1876,7 @@
       scoreActiveMidis.forEach(midi => scoreNoteOff(midi));
       scoreActiveMidis.clear();
     }
-    function pausePlayback() { stopPlaybackAudio(); stopScoreOwnedMetro(); }
+    function pausePlayback() { stopPlaybackAudio(true); stopScoreOwnedMetro(); }
     function fullStop() {
       stopPlaybackAudio();
       globalThis.CrescendoScorePresentation?.stop(osmdContainer,true);
@@ -1906,7 +1915,7 @@
 
     function runScoreCountIn(done) {
       const context = ensureCtx();
-      const bars = Math.max(0, Number(scoreCountIn.value) || 0);
+      const bars = scoreTransport.start() ? 0 : Math.max(0, Number(scoreCountIn.value) || 0);
       const presentation = window.CrescendoScorePresentation;
       const timing = presentation.countInTiming(osmd.cursor.Iterator, getTempo(), metroPulse.value, getMeterTiming(getTempo()));
       scoreStatus.textContent = bars ? 'Conteo previo' : '';
@@ -1917,6 +1926,7 @@
 
     function triggerCurrentStepNotes(tempo, hold, tutorIndex = null) {
       const stepSeconds = ScorePlaybackTiming.stepSeconds(osmd.cursor.Iterator,tempo);
+      const progress = hold ? 0 : scoreTransport.step(stepSeconds);
       const tutorMidis = [];
       try {
         const entries = osmd.cursor.Iterator.CurrentVoiceEntries || [];
@@ -1926,14 +1936,17 @@
             const midi = scoreMidiToSounding(note.Pitch.halfTone + 12);
             tutorMidis.push(midi);
             const lengthFraction = (note.Length && typeof note.Length.RealValue === 'number') ? note.Length.RealValue : 0.25;
-            const durSeconds = lengthFraction * 4 * (60 / tempo);
+            const durSeconds = lengthFraction * 4 * (60 / tempo) - progress * stepSeconds;
+            if (durSeconds <= 0) return;
             scoreNoteOn(midi);
             scoreActiveMidis.add(midi);
             if (!hold) {
-              setTimeout(() => {
+              const release = setTimeout(() => {
+                scoreReleases.delete(release);
                 scoreNoteOff(midi);
                 scoreActiveMidis.delete(midi);
               }, Math.max(30, durSeconds * 1000 - 30));
+              scoreReleases.add(release);
             }
           });
         });
@@ -1942,8 +1955,8 @@
       if (tutorMidis.length) updateTutorFromPlayback([...new Set(tutorMidis)], tutorIndex == null ? Math.max(0,currentStepIndex) : tutorIndex);
       else if (scoreVisualEnabled()) draw();
       if(hold)globalThis.CrescendoScorePresentation?.showStep(osmdContainer,currentStepIndex);
-      else globalThis.CrescendoScorePresentation?.startStep(osmdContainer,currentStepIndex,stepSeconds,loopEnabled&&currentStepIndex===loopEnd?loopStart:currentStepIndex+1);
-      return stepSeconds;
+      else globalThis.CrescendoScorePresentation?.startStep(osmdContainer,currentStepIndex,stepSeconds,loopEnabled&&currentStepIndex===loopEnd?loopStart:currentStepIndex+1,progress);
+      return stepSeconds * (1 - progress);
     }
 
     function scheduleScoreStep() {
@@ -1979,9 +1992,9 @@
 
     function playFromCurrentPosition() {
       if (!osmd || !osmd.cursor) return;
-      stopPlaybackAudio();
+      if (!scoreTransport.paused) stopPlaybackAudio();
       stopScoreOwnedMetro();
-      loopPassCount=0;
+      if (!scoreTransport.paused) loopPassCount=0;
       if (currentStepIndex === -1) osmd.cursor.reset();
       osmd.cursor.show();
       runScoreCountIn((at,timing)=>{
@@ -2042,8 +2055,6 @@
       if(tutorPlan[targetIndex])showTutorPlanIndex(targetIndex);
     }
 
-    scorePlayBtn.addEventListener('click', playFromCurrentPosition);
-    scorePauseBtn.addEventListener('click', pausePlayback);
     scoreStopBtn.addEventListener('click', fullStop);
     scoreNextBtn.addEventListener('click', stepForward);
     scorePrevBtn.addEventListener('click', stepBackward);
@@ -2347,8 +2358,7 @@
         if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || tag === 'BUTTON') return;
         if (!osmd || !osmd.cursor) return;
         e.preventDefault();
-        if (scorePlaying) pausePlayback();
-        else playFromCurrentPosition();
+        scoreTransport.toggle();
       }
     });
 

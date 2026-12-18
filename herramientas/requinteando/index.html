@@ -1194,9 +1194,6 @@
           <button type="button" class="score-play-btn" id="scorePlayBtn" title="Reproducir partitura (o barra espaciadora)">
             <svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg> Play
           </button>
-          <button type="button" class="score-play-btn" id="scorePauseBtn" title="Pausar (o barra espaciadora)">
-            <svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14"/><rect x="14" y="5" width="4" height="14"/></svg> Pausa
-          </button>
           <button type="button" class="score-play-btn" id="scoreStopBtn" title="Detener">
             <svg viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="5" width="14" height="14"/></svg> Stop
           </button>
@@ -1276,7 +1273,8 @@
   <!-- ===== SCRIPTS ===== -->
   <script src="../../shared/score-playback-timing.js?v=20261119-route"></script>
 <script src="../../shared/score-document-heading.js?v=20261203-plain-credits-1"></script>
-<script src="../../shared/score-playback-presentation.js?v=20261213-visual"></script>
+<script src="../../shared/score-transport.js?v=1"></script>
+<script src="../../shared/score-playback-presentation.js?v=20261217-transport"></script>
 <script src="https://cdn.jsdelivr.net/npm/soundfont-player@0.12.0/dist/soundfont-player.min.js"></script>
   <script src="../../shared/score-playback-route.js?v=20261119-library"></script>
 <script src="../../shared/score-file-reader.js?v=20261203-duplicate-tab-1"></script>
@@ -2545,7 +2543,7 @@ return JSON.parse(localStorage.getItem(SETTINGS_KEY)||'{}');
     const scoreStatus = document.getElementById('scoreStatus');
     const scorePlayControls = document.getElementById('scorePlayControls');
     const scorePlayBtn = document.getElementById('scorePlayBtn');
-    const scorePauseBtn = document.getElementById('scorePauseBtn');
+    const scoreTransport = createScoreTransport(scorePlayBtn, playFromCurrentPosition, pausePlayback);
     const scoreStopBtn = document.getElementById('scoreStopBtn');
     const scorePrevBtn = document.getElementById('scorePrevBtn');
     const scoreNextBtn = document.getElementById('scoreNextBtn');
@@ -3281,7 +3279,7 @@ return JSON.parse(localStorage.getItem(SETTINGS_KEY)||'{}');
     function syncScoreMetronome(start, at, timing){if(start){if(scoreMetroSync.checked&&!metroRunning){setMetroBpm(getTempo());startMetro(at,timing);scoreStartedMetro=true}}else if(scoreStartedMetro){stopMetro();scoreStartedMetro=false}}
     function runCountIn(done) {
       const context = ensureCtx();
-      const bars = Math.max(0, Number(scoreCountIn.value) || 0);
+      const bars = scoreTransport.start() ? 0 : Math.max(0, Number(scoreCountIn.value) || 0);
       const presentation = window.CrescendoScorePresentation;
       const timing = presentation.countInTiming(osmd.cursor.Iterator, getTempo(), metroPulse.value, getMeterTiming(getTempo()));
       practiceStatus.textContent = bars ? 'Conteo previo' : '';
@@ -3347,7 +3345,8 @@ return JSON.parse(localStorage.getItem(SETTINGS_KEY)||'{}');
       }
     }
 
-    function stopPlaybackAudio() {
+    function stopPlaybackAudio(keepPosition = false) {
+      scoreTransport.stop(keepPosition);
       scorePlaying = false;
       if (scorePreviewCells.length) { scorePreviewCells = []; draw(); }
       globalThis.CrescendoScorePresentation?.stop(osmdContainer,false);
@@ -3357,7 +3356,7 @@ return JSON.parse(localStorage.getItem(SETTINGS_KEY)||'{}');
       scoreActiveHandles.forEach(h => { try { h.stop(); } catch(e) {} });
       scoreActiveHandles = [];
     }
-    function pausePlayback() { stopPlaybackAudio(); }
+    function pausePlayback() { stopPlaybackAudio(true); }
     function fullStop() {
       stopPlaybackAudio();
       globalThis.CrescendoScorePresentation?.stop(osmdContainer,true);
@@ -3394,12 +3393,13 @@ return JSON.parse(localStorage.getItem(SETTINGS_KEY)||'{}');
     }
     function triggerCurrentStepNotes(tempo, hold) {
       const data=getCurrentStepData(tempo);
-      data.notes.forEach(({midi,duration})=>{const playDur=hold?Math.max(duration,1):duration;const handle=playNote(midi,playDur);if(handle)scoreActiveHandles.push(handle)});
+      const progress = hold ? 0 : scoreTransport.step(data.stepSeconds);
+      data.notes.forEach(({midi,duration})=>{const playDur=hold?Math.max(duration,1):duration-progress*data.stepSeconds;if(playDur<=0)return;const handle=playNote(midi,playDur);if(handle)scoreActiveHandles.push(handle)});
       updateScorePreview();
       setScoreHighlight(data.midis);
       if(hold)globalThis.CrescendoScorePresentation?.showStep(osmdContainer,currentStepIndex);
-      else globalThis.CrescendoScorePresentation?.startStep(osmdContainer,currentStepIndex,data.stepSeconds,scoreNextStepIndex());
-      return data.stepSeconds;
+      else globalThis.CrescendoScorePresentation?.startStep(osmdContainer,currentStepIndex,data.stepSeconds,scoreNextStepIndex(),progress);
+      return data.stepSeconds * (1 - progress);
     }
 
     function scheduleScoreStep() {
@@ -3435,10 +3435,10 @@ return JSON.parse(localStorage.getItem(SETTINGS_KEY)||'{}');
 
     function playFromCurrentPosition() {
       if (!osmd || !osmd.cursor) return;
-      stopPlaybackAudio();
+      if (!scoreTransport.paused) stopPlaybackAudio();
       if (currentStepIndex === -1) osmd.cursor.reset();
       osmd.cursor.show();
-      loopCompletedCount=0;
+      if (!scoreTransport.paused) loopCompletedCount=0;
       runCountIn((at,timing)=>{scorePlaying=true;syncScoreMetronome(true,at,timing);scheduleScoreStep();});
     }
 
@@ -3493,8 +3493,6 @@ return JSON.parse(localStorage.getItem(SETTINGS_KEY)||'{}');
       triggerCurrentStepNotes(getTempo(), true);
     }
 
-    scorePlayBtn.addEventListener('click', playFromCurrentPosition);
-    scorePauseBtn.addEventListener('click', pausePlayback);
     scoreStopBtn.addEventListener('click', fullStop);
     scoreNextBtn.addEventListener('click', stepForward);
     scorePrevBtn.addEventListener('click', stepBackward);
@@ -3515,8 +3513,7 @@ return JSON.parse(localStorage.getItem(SETTINGS_KEY)||'{}');
       if (!osmd || !osmd.cursor) return;
       if (e.code === 'Space' || e.key === ' ') {
         e.preventDefault();
-        if (scorePlaying) pausePlayback();
-        else playFromCurrentPosition();
+        scoreTransport.toggle();
       } else if (e.code === 'ArrowRight' || e.key === 'ArrowRight') {
         e.preventDefault();
         stepForward();

@@ -87,6 +87,7 @@ const tutorPanel=document.getElementById('tutorReportPanel');document.getElement
 document.getElementById('tutorWeakPracticeBtn').addEventListener('click',()=>{if(!lastTutorReport||!lastTutorReport.steps?.length){studyStatus.textContent='No hay informe para practicar';return}const ranked=Object.entries(lastTutorReport.measures||{}).map(([m,x])=>({m,x,score:(x.missed+x.wrong)*10+(x.steps-x.perfect)})).sort((a,b)=>b.score-a.score);if(!ranked.length||ranked[0].score<=0){studyStatus.textContent='No hay compases débiles detectados';return}const m=ranked[0].m,steps=lastTutorReport.steps.filter(x=>String(x.measure)===String(m)).map(x=>x.index);if(!steps.length)return;loopStart=Math.min(...steps);loopEnd=Math.max(...steps);loopEnabled=true;updateLoopUI();tutorMode.value='wait';tutorHand.value=lastTutorReport.hand||'right';saveSettings();tutorPanel.hidden=true;jumpToStep(loopStart);studyStatus.textContent=`Práctica adaptativa · compás ${m}`;playFromCurrentPosition()});
 
 
+const scoreTransport = createScoreTransport(scorePlayBtn, playFromCurrentPosition, pausePlayback);
 let scorePlaying = false;
 let scorePlaybackTimer = null;
 let currentStepIndex = -1;
@@ -148,7 +149,7 @@ function toggleLoop() {
     stopPlaybackAudio();
     jumpToStep(loopStart);
     scorePlaying = true;
-    syncTransportButton();
+
     updateLoopUI();
     scheduleScoreStep();
   }
@@ -156,7 +157,8 @@ function toggleLoop() {
 
 const scoreReleaseTimers = new Map();
 const scoreActiveTies = new Map();
-function stopPlaybackAudio() {
+function stopPlaybackAudio(keepPosition = false) {
+  scoreTransport.stop(keepPosition);
   scoreReleaseTimers.forEach(clearTimeout);
   scoreReleaseTimers.clear();
   scoreActiveTies.clear();
@@ -164,13 +166,13 @@ function stopPlaybackAudio() {
   clearCountIn();
   scorePianoVisual.pause();
   globalThis.CrescendoScorePresentation?.stop(osmdContainer,false);
-  syncTransportButton();
+
   if (scorePlaybackTimer) { clearTimeout(scorePlaybackTimer); scorePlaybackTimer = null; }
   scoreActiveMidis.forEach(midi => noteOff(midiToInfo(midi)));
   scoreActiveMidis.clear();
   Object.values(keyElByMidi).forEach(el => el.classList.remove('score-note-left', 'score-note-right'));
 }
-function pausePlayback() { stopPlaybackAudio(); if(tutorSession&&tutorStep){tutorStep.paused=true;tutorStep.pausedAt=performance.now()} pausePracticeClock(); syncScoreMetronome(false); studyStatus.textContent='Pausa'; }
+function pausePlayback() { stopPlaybackAudio(true); if(tutorSession&&tutorStep){tutorStep.paused=true;tutorStep.pausedAt=performance.now()} pausePracticeClock(); syncScoreMetronome(false); studyStatus.textContent='Pausa'; }
 function fullStop(reason='stop') {
   clearCountIn(); stopPlaybackAudio(); syncScoreMetronome(false); finalizeTutorSession(reason); finishPracticeSession(reason); studyStatus.textContent='';
   scorePianoVisual.reset();
@@ -186,6 +188,7 @@ function fullStop(reason='stop') {
 
 function triggerCurrentStepNotes(tempo, hold) {
   const stepSeconds = ScorePlaybackTiming.stepSeconds(osmd.cursor.Iterator,tempo);
+  const progress = hold ? 0 : scoreTransport.step(stepSeconds);
   const stepHands = new Map();
   try {
     const entries = osmd.cursor.Iterator.CurrentVoiceEntries || [];
@@ -194,7 +197,8 @@ function triggerCurrentStepNotes(tempo, hold) {
         if (!note || (note.isRest && note.isRest()) || note.Pitch == null) return;
         const midi = scoreSoundingMidi(note.Pitch.halfTone + 12);
         if (!shouldPlayScoreNote(midi, ve)) return;
-        const durSeconds = ScorePlaybackTiming.tiedSeconds(note,tempo,osmd.cursor.Iterator);
+        const durSeconds = ScorePlaybackTiming.tiedSeconds(note,tempo,osmd.cursor.Iterator) - progress * stepSeconds;
+        if (durSeconds <= 0) return;
         const continuing = note.NoteTie && scoreActiveTies.get(note.NoteTie) === midi && scoreActiveMidis.has(midi);
         if (!continuing) noteOn(midiToInfo(midi));
         if (!stepHands.has(midi)) stepHands.set(midi, new Set());
@@ -218,9 +222,9 @@ function triggerCurrentStepNotes(tempo, hold) {
     });
   } catch(err) { console.warn('Error leyendo notas de la partitura:', err); }
   if(hold)globalThis.CrescendoScorePresentation?.showStep(osmdContainer,currentStepIndex);
-  else globalThis.CrescendoScorePresentation?.startStep(osmdContainer,currentStepIndex,stepSeconds,loopEnabled&&currentStepIndex===loopEnd?loopStart:currentStepIndex+1);
-  scorePianoVisual.showStep(currentStepIndex,tempo,hold ? 0 : stepSeconds,loopEnabled ? loopEnd : null);
-  return stepSeconds;
+  else globalThis.CrescendoScorePresentation?.startStep(osmdContainer,currentStepIndex,stepSeconds,loopEnabled&&currentStepIndex===loopEnd?loopStart:currentStepIndex+1,progress);
+  scorePianoVisual.showStep(currentStepIndex,tempo,hold ? 0 : stepSeconds,loopEnabled ? loopEnd : null, progress);
+  return stepSeconds * (1 - progress);
 }
 
 function scheduleScoreStep() {
@@ -254,10 +258,10 @@ function scheduleScoreStep() {
 
 function playFromCurrentPosition() {
   if (!osmd || !osmd.cursor) return;
-  stopPlaybackAudio(); clearCountIn();
+  if (!scoreTransport.paused) stopPlaybackAudio();
   if (currentStepIndex === -1) osmd.cursor.reset();
   osmd.cursor.show(); beginPracticeSession(); resumePracticeClock(); beginTutorSession(); loopCompletedCount=practiceSession?practiceSession.loops||0:0;
-  runCountIn((at,timing)=>{scorePlaying=true;syncTransportButton();syncScoreMetronome(true,at,timing);scheduleScoreStep()});
+  runCountIn((at,timing)=>{scorePlaying=true;syncScoreMetronome(true,at,timing);scheduleScoreStep()});
 }
 
 function stepForward() {
@@ -310,17 +314,6 @@ function seekToStep(targetIndex) {
   jumpToStep(targetIndex);
 }
 
-function syncTransportButton() {
-  const playing = Boolean(scorePlaying);
-  scorePlayBtn.setAttribute('aria-label', playing ? 'Pausar partitura' : 'Reproducir partitura');
-  scorePlayBtn.title = playing ? 'Pausar partitura (o barra espaciadora)' : 'Reproducir partitura (o barra espaciadora)';
-  scorePlayBtn.innerHTML = playing
-    ? '<svg viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14"/><rect x="14" y="5" width="4" height="14"/></svg>'
-    : '<svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>';
-}
-syncTransportButton();
-scorePlayBtn.addEventListener('click', () => scorePlaying ? pausePlayback() : playFromCurrentPosition());
-scorePauseBtn.addEventListener('click', pausePlayback);
 scoreStopBtn.addEventListener('click', fullStop);
 scoreNextBtn.addEventListener('click', stepForward);
 scorePrevBtn.addEventListener('click', stepBackward);

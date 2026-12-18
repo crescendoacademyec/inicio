@@ -184,8 +184,7 @@ window.addEventListener('keydown', (e) => {
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || tag === 'BUTTON') return;
     if (!osmd || !osmd.cursor) return;
     e.preventDefault();
-    if (scorePlaying) pausePlayback();
-    else playFromCurrentPosition();
+    scoreTransport.toggle();
   }
 });
 
