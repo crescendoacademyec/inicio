@@ -13,12 +13,12 @@ html body input[type=range][data-db]::-moz-range-track {
   background:var(--grid);height:14px;border-radius:2px;box-shadow:0 0 0 1px #14181e;
 }
 html body input[type=range][data-db]::-webkit-slider-thumb {
-  appearance:none;-webkit-appearance:none;width:10px;height:24px;margin-top:-5px;
+  appearance:none;-webkit-appearance:none;box-sizing:border-box;width:10px;height:24px;margin-top:-5px;
   background:linear-gradient(#fff 44%,#68717a 45% 55%,#fff 56%);
   border:1px solid #bbc1c6;border-radius:3px;box-shadow:0 1px 4px #000b;
 }
 html body input[type=range][data-db]::-moz-range-thumb {
-  width:9px;height:22px;background:linear-gradient(#fff 44%,#68717a 45% 55%,#fff 56%);
+  box-sizing:border-box;width:10px;height:24px;background:linear-gradient(#fff 44%,#68717a 45% 55%,#fff 56%);
   border:1px solid #bbc1c6;border-radius:3px;box-shadow:0 1px 4px #000b;
 }
 html body output[for=volumeSlider],html body #exerciseLevel,html body .exercise-volume output {
