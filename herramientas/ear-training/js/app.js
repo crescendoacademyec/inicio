@@ -33,7 +33,7 @@
     audioUnlocked: false
   };
 
-  audio.setVolume(Number(S.getPref('volume') ?? 0.78));
+  let sessionDb=0; audio.setVolume(sessionDb);
   audio.setInstrument(S.getPref('instrument') || 'piano');
 
   function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c]));}
@@ -56,7 +56,7 @@
       tonalReference:S.getPref('tonalReference')||'chord',
       instrument:S.getPref('instrument')||'piano',
       autoplay:Boolean(S.getPref('autoplay')),
-      volume:Number(S.getPref('volume')??0.78)
+      volume:sessionDb
     };
   }
 
@@ -99,8 +99,8 @@
       <header class="card-head"><div><div class="eyebrow">Nivel ${lv.id}</div><h2>${esc(lv.title)}</h2><p class="subtitle">${esc(lv.instr)}</p></div>${statsHtml()}</header>
       <div class="mode-row">${modeTabs()}
         <label class="exercise-volume">Volumen
-          <input type="range" min="0" max="1" step="0.01" data-pref="volume" value="${Number(S.getPref('volume')??0.78)}">
-          <output>${Math.round(100*Number(S.getPref('volume')??0.78))}%</output>
+          <input type="range" min="-60" max="12" step="0.5" data-db="" data-pref="volume" value="${sessionDb}">
+          <output>${CrescendoVolume.label(sessionDb)}</output>
         </label>
       </div><div id="view"></div>
     </section>`;
@@ -121,7 +121,7 @@
     let html=`<div class="settings-grid">
       ${prefSelect('instrument','Instrumento',Object.entries(INSTRUMENTS).map(([k,v])=>[k,v.label]),inst,locked)}
       ${prefSelect('register','Registro',[['low','Grave'],['mid','Medio'],['high','Agudo'],['random','Aleatorio']],register,locked)}
-      <div class="field"><label for="volume">Volumen</label><input id="volume" type="range" min="0" max="1" step="0.01" value="${Number(S.getPref('volume')??0.78)}" data-pref="volume"></div>
+      <div class="field"><label for="volume">Volumen</label><input id="volume" type="range" min="-60" max="12" step="0.5" data-db="" value="${sessionDb}" data-pref="volume"></div>
       <label class="toggle-row"><input type="checkbox" data-pref="autoplay" ${S.getPref('autoplay')?'checked':''} ${locked?'disabled':''}> Reproducción automática</label>
       <div class="field"><label for="challengeMinutes">Challenge (min)</label><input id="challengeMinutes" type="number" min="1" max="30" value="${Number(S.getPref('challengeMinutes')||5)}" data-pref="challengeMinutes" ${locked?'disabled':''}></div>`;
     if(state.level===1) html+=prefSelect('intervalMode','Tipo de intervalo',[['ascending','Melódico ↑'],['descending','Melódico ↓'],['harmonic','Armónico'],['random','Aleatorio (↑/↓/armónico)']],S.getPref('intervalMode')||'random',locked);
@@ -398,7 +398,7 @@
     else if(a==='practice-history-errors'){const h=S.getHistory().find(x=>x.id===btn.dataset.historyId);if(h){const ids=[...new Set((h.answers||[]).filter(x=>!x.correct).map(x=>x.meta?.targetId).filter(Boolean))];startErrorPractice(h.level,ids,'Challenge');}}
     else if(a==='practice-weak'){try{startErrorPractice(Number(btn.dataset.level),JSON.parse(btn.dataset.targets),'debilidades');}catch(_){}}
     else if(a==='reset-progress'){if(confirm('¿Reiniciar únicamente el progreso? Se guardará un informe y se conservarán tus configuraciones.')){S.resetProgress();state.session={correct:0,total:0,streak:0,streakMax:0};renderApp();}}
-    else if(a==='reset-config'){if(confirm('¿Restaurar las configuraciones de práctica? Tus estadísticas e historial no se borrarán.')){S.resetConfiguration();audio.setVolume(Number(S.getPref('volume')));audio.setInstrument(S.getPref('instrument'));renderApp();}}
+    else if(a==='reset-config'){if(confirm('¿Restaurar las configuraciones de práctica? Tus estadísticas e historial no se borrarán.')){S.resetConfiguration();audio.setVolume(sessionDb=0);audio.setInstrument(S.getPref('instrument'));renderApp();}}
     else if(a==='erase-all'){if(confirm('¿Borrar TODOS los datos locales de la app? Esta acción elimina progreso, historial y configuración.')){S.eraseAll();location.reload();}}
     else if(a==='clear-history'){if(confirm('¿Borrar solo el historial de Challenges y reinicios? Las estadísticas actuales se conservan.')){S.clearHistory();renderProgress();}}
   });
@@ -418,9 +418,9 @@
       const key=el.dataset.pref;let value=el.type==='checkbox'?el.checked:el.value;
       if(key==='challengeMinutes')value=Math.max(1,Math.min(30,Number(value)||5));
       if(key==='volume')value=Number(value);
-      S.setPref(key,value);
+      if(key!=='volume')S.setPref(key,value);
       if(key==='instrument')audio.setInstrument(value);
-      if(key==='volume')audio.setVolume(value);
+      if(key==='volume')audio.setVolume(sessionDb=value);
       if(['intervalMode','register','chordVoicing','tonalReference','level3Type'].includes(key)&&state.mode==='practice'&&!state.challenge)newRound();
       if(key==='level3Type'&&['practice','settings'].includes(state.mode))renderApp();
     }
@@ -430,9 +430,10 @@
     if(e.target.dataset.pref==='volume'){
       const v=Number(e.target.value);
       audio.setVolume(v);
-      S.setPref('volume',v);
+      sessionDb=v;
       app.querySelectorAll('[data-pref="volume"]').forEach(slider=>slider.value=v);
-      app.querySelector('.exercise-volume output').textContent=Math.round(v*100)+'%';
+      const output=app.querySelector('.exercise-volume output');
+      if(output)output.textContent=CrescendoVolume.label(v);
     }
   });
 

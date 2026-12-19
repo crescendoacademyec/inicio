@@ -932,6 +932,8 @@
   <link rel="stylesheet" href="../../shared/crescendo-identity.css?v=20261213-score-toolbar">
 <link rel="stylesheet" href="../../shared/instrument-header-modes.css?v=20261030-1">
   <link rel="stylesheet" href="../../shared/score-document-heading.css?v=20261120-1">
+<link rel="stylesheet" href="../../shared/volume-meter.css?v=1">
+<script src="../../shared/volume-meter.js?v=1"></script>
 </head>
 <body>
   <header class="topbar">
@@ -1102,8 +1104,8 @@
             <span id="chordQualityLabel"></span>
           </div>
           <div class="sound-controls">
-            <label for="volume">Volumen</label>
-            <input type="range" id="volume" min="0" max="7" step="0.1" value="4">
+            <label for="volume" id="volumeDb" title="Volumen">0.0 dB</label>
+            <input type="range" id="volume" aria-label="Volumen" min="-60" max="12" step="0.5" value="0" data-db="volumeDb">
             <span class="sound-source-indicator" id="soundSourceIndicator">🎸 cargando...</span>
           </div>
         </div>
@@ -1598,6 +1600,7 @@
         limiter.release.setValueAtTime(0.15, audioCtx.currentTime);
         masterBus.connect(limiter);
         limiter.connect(audioCtx.destination);
+        CrescendoVolume.bind(masterBus,volumeSlider,limiter);
       }
       if (audioCtx.state === 'suspended') audioCtx.resume();
       return audioCtx;
@@ -1898,7 +1901,7 @@
     function playNote(midi, duration = 1.5, gainScale = 1) {
       const ctx = ensureCtx();
       if (!ctx) return null;
-      const vol = (parseFloat(volumeSlider.value) / 10) * gainScale;
+      const vol = gainScale;
       if (isNaN(vol) || vol <= 0) return null;
 
       if (sfPlayer) {
@@ -3855,7 +3858,7 @@
       if(['all','low','mid','high'].includes(s.voicingRange))voicingRangeSel.value=s.voicingRange;
       updateSoundTypeOptions(instrumentSel.value);
       if(s.soundType&&[...soundTypeSel.options].some(o=>o.value===s.soundType)){soundTypeSel.value=s.soundType;loadCurrentSound()}
-      if(typeof s.volume==='number')volumeSlider.value=s.volume;
+
       if(typeof s.frets==='number')visibleFrets=Math.max(4,Math.min(maxVisibleFrets(),s.frets));
       if(s.root&&[...rootSel.options].some(o=>o.value===s.root))rootSel.value=s.root;
       populateChordOptions(s.chord||'');

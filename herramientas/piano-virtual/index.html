@@ -16,6 +16,8 @@
 <script defer src="js/chrome-fit.js?v=20261019-3"></script>
 <script defer src="js/staff-visibility.js?v=20261213-default-off"></script>
   <link rel="stylesheet" href="../../shared/score-document-heading.css?v=20261120-1">
+<link rel="stylesheet" href="../../shared/volume-meter.css?v=1">
+<script src="../../shared/volume-meter.js?v=1"></script>
 </head>
 <body>
 
@@ -121,8 +123,8 @@
   <div class="controlbar">
     <div class="piano-left-controls">
     <div class="field field-volume">
-      <label for="volume">Volumen</label>
-      <input type="range" id="volume" min="0" max="7" step="0.01" value="4">
+      <label for="volume" id="volumeDb" title="Volumen">0.0 dB</label>
+      <input type="range" id="volume" aria-label="Volumen" min="-60" max="12" step="0.5" value="0" data-db="volumeDb">
     </div>
 
 
@@ -443,10 +445,10 @@
 <script src="js/core.js?v=20261022-enharmonics-1"></script>
 <script src="../../shared/piano-chord-patterns.js?v=20261022-enharmonics-1"></script>
 <script src="../../shared/piano-voicings.js?v=20261022-enharmonics-1"></script>
-<script src="js/audio.js?v=20261118-musical-fixes-1"></script>
+<script src="js/audio.js?v=volume-db1"></script>
 <script src="../cuerdas-frotadas/js/live-staff.js?v=20261022-enharmonics-1"></script>
 <script src="js/staff.js?v=20261022-enharmonics-1"></script>
-<script src="js/midi.js?v=20261217-transport"></script>
+<script src="js/midi.js?v=volume-db1"></script>
 <script src="js/score.js?v=20261217-transport"></script>
 <script src="js/score-visual.js?v=20261217-transport"></script>
 <script src="js/tutor.js?v=20261217-transport"></script>
@@ -454,7 +456,7 @@
 <script src="../../shared/rhythm-engine.js?v=20260918-locking-in"></script>
 <script src="js/metronome.js?v=20261213-visual"></script>
 <script src="js/chords.js?v=20261022-enharmonics-1"></script>
-<script src="js/init.js?v=20261006-default-no-hand"></script>
-<script src="js/chord-bank.js?v=20260918-jazz-scale-practice"></script>
+<script src="js/init.js?v=volume-db1"></script>
+<script src="js/chord-bank.js?v=volume-db1"></script>
 </body>
 </html>

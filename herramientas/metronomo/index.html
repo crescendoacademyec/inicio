@@ -694,6 +694,8 @@
 .rhythm-playback-controls #exerciseVolume{width:104px;min-height:28px;cursor:pointer;accent-color:var(--accent);padding:0;background:transparent;border:0}
 #exerciseLevel{width:4ch;font-size:.78rem;text-align:right;font-variant-numeric:tabular-nums}
 </style>
+<link rel="stylesheet" href="../../shared/volume-meter.css?v=1">
+<script src="../../shared/volume-meter.js?v=1"></script>
 </head>
 <body>
 
@@ -819,7 +821,7 @@
             <div class="score-credit-fields"><label>Título de la partitura<input id="rhythmTitleInput" type="text" maxlength="240" value="Ejercicio de ritmo"></label><label>Crédito<select id="rhythmCreditRole"><option value="transcriber">Transcripción</option><option value="composer">Composición</option><option value="arranger">Arreglo</option></select></label><label>Nombre para el crédito<input id="rhythmCreditName" type="text" maxlength="240" placeholder="Nombre de quien escribe o transcribe"></label></div>
             <div class="rhythm-score-wrap"><div class="rhythm-score" id="rhythmScore" aria-live="polite"></div><div class="rhythm-score-overlay" id="rhythmScoreOverlay" aria-label="Pulsa sobre el pentagrama para escribir o sobre sus barras para abrir las opciones del compás"></div></div>
             <div id="rhythmTab" class="rhythm-tab" hidden></div>
-            <div class="rhythm-lab-footer"><div class="rhythm-footer-status"><p class="rhythm-lab-status" id="rhythmStatus"></p><span id="rhythmSoundStatus" role="status" aria-live="polite"></span></div><div class="rhythm-playback-controls"><button type="button" id="rhythmListen" aria-label="Reproducir" title="Reproducir" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5 11 7-11 7Z"/></svg></button><button type="button" id="rhythmStop" aria-label="Detener" title="Detener"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1"/></svg></button><label class="rhythm-tab-toggle" hidden><input id="rhythmTabEnabled" type="checkbox" checked aria-label="Mostrar tablatura"> TAB</label><label for="rhythmPlaybackBpm">BPM</label><input id="rhythmPlaybackBpm" type="number" min="20" max="400" value="80" aria-label="Tempo de reproducción en BPM"><label for="exerciseVolume">Volumen</label><input type="range" id="exerciseVolume" min="0" max="1.5" step="0.01" value="1"><output for="exerciseVolume" id="exerciseLevel">100%</output><label for="rhythmSound">Sonido</label><select id="rhythmSound"><option value="piano">Piano</option><option value="guitar">Guitarra</option><option value="requinto">Requinto</option><option value="bass">Bajo</option><option value="violin">Violín</option><option value="ukulele">Ukelele</option></select></div></div>
+            <div class="rhythm-lab-footer"><div class="rhythm-footer-status"><p class="rhythm-lab-status" id="rhythmStatus"></p><span id="rhythmSoundStatus" role="status" aria-live="polite"></span></div><div class="rhythm-playback-controls"><button type="button" id="rhythmListen" aria-label="Reproducir" title="Reproducir" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5 11 7-11 7Z"/></svg></button><button type="button" id="rhythmStop" aria-label="Detener" title="Detener"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1"/></svg></button><label class="rhythm-tab-toggle" hidden><input id="rhythmTabEnabled" type="checkbox" checked aria-label="Mostrar tablatura"> TAB</label><label for="rhythmPlaybackBpm">BPM</label><input id="rhythmPlaybackBpm" type="number" min="20" max="400" value="80" aria-label="Tempo de reproducción en BPM"><label for="exerciseVolume">Volumen</label><input type="range" id="exerciseVolume" min="-60" max="12" step="0.5" value="0" data-db="exerciseLevel"><output for="exerciseVolume" id="exerciseLevel">100%</output><label for="rhythmSound">Sonido</label><select id="rhythmSound"><option value="piano">Piano</option><option value="guitar">Guitarra</option><option value="requinto">Requinto</option><option value="bass">Bajo</option><option value="violin">Violín</option><option value="ukulele">Ukelele</option></select></div></div>
         </section>
 
         <div class="controls-grid">
@@ -862,7 +864,7 @@
             <div class="control-group" id="drawer-mixer">
                 <div class="group-header" onclick="toggleDrawer('drawer-mixer')">Mixer & Péndulo <span class="arr">▼</span></div>
                 <div class="group-basic">
-                    <div class="flex-row"><label style="color:var(--accent); font-weight:bold; width:60px;">Master</label><input type="range" id="vol-master" min="0" max="1" step="0.01" value="0.8"></div>
+                    <div class="flex-row"><label style="color:var(--accent); font-weight:bold; width:60px;">Master</label><input type="range" id="vol-master" min="-60" max="12" step="0.5" value="0" data-db=""></div>
                 </div>
                 <div class="group-advanced">
                     <div class="flex-row"><label style="width:60px;">Acento</label><input type="range" id="vol-accent" min="0" max="1" step="0.01" value="1"></div>
@@ -1696,19 +1698,19 @@
     try{const saved=localStorage.getItem('crescendo-rhythm-sound');if(window.CrescendoRhythmAudio.instruments[saved])rhythmSound.value=saved;}catch(_){}
     const exerciseVolume=document.getElementById('exerciseVolume');
     const exerciseLevel=document.getElementById('exerciseLevel');
-    const exerciseGain=()=>Number(UI.volMaster.value)*Number(exerciseVolume.value);
+    const exerciseGain=()=>Math.min(CrescendoVolume.gain(12),CrescendoVolume.gain(UI.volMaster.value)*CrescendoVolume.gain(exerciseVolume.value));
     function adjustExerciseVolume(){
-        exerciseLevel.textContent=Math.round(Number(exerciseVolume.value)*100)+'%';
+        exerciseLevel.textContent=CrescendoVolume.label(exerciseVolume.value);
         if(exerciseBus) exerciseBus.gain.setTargetAtTime(exerciseGain(),exerciseContext.currentTime,.01);
     }
-    try{exerciseVolume.value=localStorage.getItem('crescendo-exercise-volume')??'1';}catch(_){}
+    exerciseVolume.value=0;
     adjustExerciseVolume();
     exerciseVolume.addEventListener('input',()=>{
         adjustExerciseVolume();
         try{localStorage.setItem('crescendo-exercise-volume',exerciseVolume.value);}catch(_){}
     });
     rhythmAudio=window.CrescendoRhythmAudio.createPlayer({
-      getContext:()=>{if(!exerciseContext){exerciseContext=new (window.AudioContext||window.webkitAudioContext)();exerciseBus=exerciseContext.createGain();exerciseBus.connect(exerciseContext.destination);}exerciseBus.gain.value=exerciseGain();return exerciseContext;},
+      getContext:()=>{if(!exerciseContext){exerciseContext=new (window.AudioContext||window.webkitAudioContext)();exerciseBus=exerciseContext.createGain();CrescendoVolume.output(exerciseBus,'#exerciseVolume');}exerciseBus.gain.value=exerciseGain();return exerciseContext;},
       loadInstrument:(ctx,name)=>{if(!window.Soundfont)throw Error('No se pudo cargar el sonido. Comprueba tu conexión.');return window.Soundfont.instrument(ctx,name,{soundfont:'MusyngKite',destination:exerciseBus});},
       volume:()=>1,clickDestination:()=>exerciseBus,
       onState:(state,error)=>{
@@ -1977,7 +1979,7 @@
 
     // --- Estado completo del metrónomo (para Rutinas guardadas y auto-guardado de sesión) ---
     const STATE_SELECT_FIELDS = ['beats-per-measure', 'subdivision', 'snd-accent', 'snd-beat', 'snd-sub', 'snd-swing', 'snd-clave', 'snd-poly', 'snd-pm', 'clave-select', 'train-mode'];
-    const STATE_RANGE_FIELDS = ['swing-slider', 'pitch-accent', 'pitch-beat', 'pitch-sub', 'pitch-swing', 'pitch-clave', 'pitch-poly', 'pitch-pm', 'vol-master', 'vol-accent', 'vol-normal', 'vol-sub', 'vol-extra'];
+    const STATE_RANGE_FIELDS = ['swing-slider', 'pitch-accent', 'pitch-beat', 'pitch-sub', 'pitch-swing', 'pitch-clave', 'pitch-poly', 'pitch-pm', 'vol-accent', 'vol-normal', 'vol-sub', 'vol-extra'];
     const STATE_NUMBER_FIELDS = ['poly-x', 'poly-y', 'pm-val', 'train-start', 'train-end', 'train-step', 'train-bars', 'train-inc', 'pyr-bars', 'drop-on', 'drop-off', 'timer-minutes'];
     const STATE_TEXT_FIELDS = ['custom-amalgam'];
     const STATE_CHECK_FIELDS = ['pendulumToggle', 'accent-toggle', 'poly-toggle', 'poly-base-audible', 'poly-counter-audible', 'pm-toggle', 'trainer-toggle', 'pyramid-toggle', 'dropout-toggle'];
@@ -2000,7 +2002,7 @@
         [...STATE_SELECT_FIELDS, ...STATE_RANGE_FIELDS, ...STATE_NUMBER_FIELDS, ...STATE_TEXT_FIELDS].forEach(id => setVal(id, s[id]));
         STATE_CHECK_FIELDS.forEach(id => setChk(id, s[id]));
 
-        if (masterGainNode) masterGainNode.gain.value = UI.volMaster.value;
+        if (masterGainNode) masterGainNode.gain.value = CrescendoVolume.gain(UI.volMaster.value);
         UI.swingVal.innerText = UI.swingSld.value;
         UI.stage.classList.toggle('hidden', !UI.pendTgl.checked);
         UI.trainSet.classList.toggle('visually-disabled', !UI.trainTgl.checked);
@@ -2102,10 +2104,10 @@
     });
 
     function adjustMasterVol(amount) {
-        let newVal = Math.max(0, Math.min(1, parseFloat(UI.volMaster.value) + amount));
-        UI.volMaster.value = newVal; if (masterGainNode) masterGainNode.gain.value = newVal;
+        let newVal = Math.max(-60, Math.min(12, parseFloat(UI.volMaster.value) + Math.sign(amount)*.5));
+        UI.volMaster.value = newVal; UI.volMaster.dispatchEvent(new Event('input',{bubbles:true}));
     }
-    UI.volMaster.addEventListener('input', (e) => { if(masterGainNode) masterGainNode.gain.value = e.target.value; });
+    UI.volMaster.addEventListener('input', (e) => { if(masterGainNode) masterGainNode.gain.setTargetAtTime(CrescendoVolume.gain(e.target.value),audioContext.currentTime,.01); adjustExerciseVolume(); });
 
     function updateBpmUI() {
         syncPulseCaption();
@@ -2400,8 +2402,8 @@
             if (audioContext.state === 'suspended') audioContext.resume();
             if (!masterGainNode) {
                 masterGainNode = audioContext.createGain();
-                masterGainNode.connect(audioContext.destination);
-                masterGainNode.gain.value = UI.volMaster.value;
+                CrescendoVolume.output(masterGainNode,'#vol-master');
+                masterGainNode.gain.value = CrescendoVolume.gain(UI.volMaster.value);
             }
             playSynthSound(audioContext.currentTime, sSel.value, 1.0, false, parseFloat(pSld.value));
         };
@@ -2593,7 +2595,7 @@
     function toggleMetronome() {
         if (!audioContext) {
             audioContext = new (window.AudioContext || window.webkitAudioContext)();
-            masterGainNode = audioContext.createGain(); masterGainNode.connect(audioContext.destination); masterGainNode.gain.value = UI.volMaster.value;
+            masterGainNode = audioContext.createGain(); CrescendoVolume.output(masterGainNode,'#vol-master'); masterGainNode.gain.value = CrescendoVolume.gain(UI.volMaster.value);
         }
 
         if (!isPlaying) {

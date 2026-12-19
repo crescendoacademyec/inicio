@@ -148,7 +148,7 @@ function adjustVolume(delta) {
   let newVal = parseFloat(volumeSlider.value) + delta;
   newVal = Math.min(maxVol, Math.max(minVol, newVal));
   volumeSlider.value = newVal;
-  volumeSlider.dispatchEvent(new Event('input'));
+  volumeSlider.dispatchEvent(new Event('input', {bubbles:true}));
   const vol = newVal;
   for (const midi in activeSources) {
     const entry = activeSources[midi];
@@ -167,7 +167,7 @@ window.addEventListener('keydown', (e) => {
   if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
     e.preventDefault();
     const delta = e.key === 'ArrowUp' ? 0.05 : -0.05;
-    adjustVolume(delta);
+    adjustVolume(Math.sign(delta)*.5);
     return;
   }
   if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {

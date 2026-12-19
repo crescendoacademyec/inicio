@@ -14,6 +14,7 @@ function ensureCtx() {
     limiter.release.setValueAtTime(0.15, audioCtx.currentTime);
     masterBus.connect(limiter);
     limiter.connect(audioCtx.destination);
+    CrescendoVolume.bind(masterBus,volumeSlider,limiter);
   }
   if (audioCtx.state === 'suspended') audioCtx.resume();
   return audioCtx;
@@ -195,10 +196,9 @@ function noteOn(n, velocity = 127) {
   }
   const ctx = ensureCtx();
   const now = ctx.currentTime;
-  let vol = parseFloat(volumeSlider.value);
-  if (isNaN(vol) || vol < 0) vol = 0.5;
+
   lastMidiVelocity = velocity;
-  vol *= velocityGain(velocity);
+  const vol = velocityGain(velocity);
 
   const sampleHit = findSampleForMidi(n.midi);
   const buffer = sampleHit ? sampleHit.buffer : null;

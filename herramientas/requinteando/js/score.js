@@ -1175,7 +1175,7 @@
       if(['all','low','mid','high'].includes(s.voicingRange))voicingRangeSel.value=s.voicingRange;
       updateSoundTypeOptions(instrumentSel.value);
       if(s.soundType&&[...soundTypeSel.options].some(o=>o.value===s.soundType)){soundTypeSel.value=s.soundType;loadCurrentSound()}
-      if(typeof s.volume==='number')volumeSlider.value=s.volume;
+
       if(typeof s.frets==='number')visibleFrets=Math.max(4,Math.min(maxVisibleFrets(),s.frets));
       if(s.root&&[...rootSel.options].some(o=>o.value===s.root))rootSel.value=s.root;
       populateChordOptions(s.chord||'');

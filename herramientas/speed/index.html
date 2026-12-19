@@ -627,6 +627,8 @@
         }
     </style>
   <link rel="stylesheet" href="../../shared/crescendo-identity.css?v=20261004">
+<link rel="stylesheet" href="../../shared/volume-meter.css?v=1">
+<script src="../../shared/volume-meter.js?v=1"></script>
 </head>
 <body>
 
@@ -789,8 +791,8 @@
 
                 <div class="player-volume">
                     <label for="volumeSlider">Volumen</label>
-                    <input type="range" id="volumeSlider" min="0" max="100" step="1" value="100">
-                    <output id="volumeValue" for="volumeSlider">100%</output>
+                    <input type="range" id="volumeSlider" min="-60" max="12" step="0.5" value="0" data-db="volumeValue">
+                    <output id="volumeValue" for="volumeSlider">0.0 dB</output>
                 </div>
 
                 <!-- EXPORTAR -->
@@ -1026,6 +1028,7 @@
 
             function disposeFallbackMedia() {
                 if (!fallbackMedia) return;
+                mediaInput?.disconnect(); mediaInput=null;
                 fallbackMedia.onended = null;
                 fallbackMedia.pause();
                 fallbackMedia.removeAttribute('src');
@@ -1041,7 +1044,11 @@
                 if (!fallbackMedia) {
                     fallbackUrl = URL.createObjectURL(audioFile);
                     fallbackMedia = new Audio(fallbackUrl);
-                    fallbackMedia.volume = playbackLevel();
+                    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                    if (audioCtx.createMediaElementSource) {
+                        mediaInput = audioCtx.createMediaElementSource(fallbackMedia);
+                        mediaInput.connect(volumeBus());
+                    } else fallbackMedia.volume = Math.min(1, playbackLevel());
                     fallbackMedia.preload = 'auto';
                     fallbackMedia.preservesPitch = true;
                     fallbackMedia.mozPreservesPitch = true;
@@ -1052,6 +1059,10 @@
                 fallbackMedia.playbackRate = currentTempoRate();
                 fallbackMedia.currentTime = Math.max(0, Math.min(offset, Math.max(0, duration-.001)));
                 const media=fallbackMedia;
+                if(typeof audioCtx !== "undefined" && audioCtx?.state==="suspended"){
+                    await audioCtx.resume();
+                    if(generation!==playbackGeneration || media!==fallbackMedia)return;
+                }
                 await media.play();
                 if(generation!==playbackGeneration || media!==fallbackMedia){media.pause();return;}
                 startedOffset = fallbackMedia.currentTime;
@@ -1205,12 +1216,7 @@
                     source.loopStart = loopA / processedTempo;
                     source.loopEnd = loopB / processedTempo;
                 }
-                if (!playbackGain) {
-                    playbackGain = audioCtx.createGain();
-                    playbackGain.gain.value = playbackLevel();
-                    playbackGain.connect(audioCtx.destination);
-                }
-                source.connect(playbackGain);
+                source.connect(volumeBus());
                 return source;
             }
 
@@ -1491,14 +1497,23 @@
                 pitchPresets.querySelectorAll('[data-pitch]').forEach(b => b.classList.toggle('active', Number(b.dataset.pitch) === pv));
             }
 
+            let mediaInput=null;
+            function volumeBus() {
+                if (!playbackGain) {
+                    playbackGain = audioCtx.createGain();
+                    playbackGain.gain.value = playbackLevel();
+                    CrescendoVolume.output(playbackGain);
+                }
+                return playbackGain;
+            }
             function playbackLevel() {
-                return Number(volumeSlider.value) / 100;
+                return CrescendoVolume.gain(volumeSlider.value);
             }
 
             function applyVolume() {
                 const level = playbackLevel();
-                volumeValue.textContent = volumeSlider.value + '%';
-                if (fallbackMedia) fallbackMedia.volume = level;
+                volumeValue.textContent = CrescendoVolume.label(volumeSlider.value);
+                if (fallbackMedia && !mediaInput) fallbackMedia.volume = Math.min(1,level);
                 if (playbackGain) playbackGain.gain.setTargetAtTime(level, audioCtx.currentTime, 0.01);
             }
 
@@ -1805,7 +1820,7 @@
             // Preferencias y atajos
             try {
                 const p = JSON.parse(localStorage.getItem(PREF_KEY) || '{}');
-                if (p.volume != null) volumeSlider.value = p.volume;
+                volumeSlider.value = 0;
                 applyVolume();
                 if (p.tempo) updateTempo(p.tempo, false);
                 updatePitch(0, false);

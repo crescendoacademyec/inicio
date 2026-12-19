@@ -15,7 +15,7 @@
       this.instrumentId = 'piano';
       this.player = null;
       this.loadingPromise = null;
-      this.volume = 0.78;
+      this.volume = 1;
       this.activeNodes = new Set();
       this.generation = 0;
       this.instrumentGeneration = 0;
@@ -35,13 +35,14 @@
         limiter.release.setValueAtTime(0.15, this.ctx.currentTime);
         this.master.connect(limiter);
         limiter.connect(this.ctx.destination);
+        CrescendoVolume.monitor(limiter);
       }
       if (this.ctx.state === 'suspended') this.ctx.resume();
       return this.ctx;
     }
 
     setVolume(value) {
-      this.volume = Math.max(0, Math.min(1, Number(value) || 0));
+      this.volume = CrescendoVolume.gain(value);
       if (this.master && this.ctx) this.master.gain.setTargetAtTime(this.volume, this.ctx.currentTime, 0.01);
     }
 

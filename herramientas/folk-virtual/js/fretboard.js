@@ -304,6 +304,7 @@
         limiter.release.setValueAtTime(0.15, audioCtx.currentTime);
         masterBus.connect(limiter);
         limiter.connect(audioCtx.destination);
+        CrescendoVolume.bind(masterBus,volumeSlider,limiter);
       }
       if (audioCtx.state === 'suspended') audioCtx.resume();
       return audioCtx;
@@ -588,7 +589,7 @@
     function playNote(midi, duration = 1.5, gainScale = 1) {
       const ctx = ensureCtx();
       if (!ctx) return null;
-      const vol = (parseFloat(volumeSlider.value) / 10) * gainScale;
+      const vol = gainScale;
       if (isNaN(vol) || vol <= 0) return null;
 
       if (sfPlayer) {

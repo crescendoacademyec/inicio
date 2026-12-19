@@ -1,0 +1,27 @@
+html body input[type=range][data-db] {
+  --selected:83.333%; --played:0%;
+  --grid:repeating-linear-gradient(90deg,transparent 0 4px,#171b20 4px 5px),
+    linear-gradient(90deg,#52df94 0 var(--played),#93979c var(--played) var(--selected),#303237 var(--selected) 100%);
+  appearance:none!important;-webkit-appearance:none!important;cursor:pointer;
+  background:transparent!important;border:none!important;padding:0!important;
+  min-width:0;height:26px!important;outline-offset:2px;vertical-align:middle;
+}
+html body input[type=range][data-db]::-webkit-slider-runnable-track {
+  background:var(--grid);height:14px;border-radius:2px;box-shadow:0 0 0 1px #14181e;
+}
+html body input[type=range][data-db]::-moz-range-track {
+  background:var(--grid);height:14px;border-radius:2px;box-shadow:0 0 0 1px #14181e;
+}
+html body input[type=range][data-db]::-webkit-slider-thumb {
+  appearance:none;-webkit-appearance:none;width:10px;height:24px;margin-top:-5px;
+  background:linear-gradient(#fff 44%,#68717a 45% 55%,#fff 56%);
+  border:1px solid #bbc1c6;border-radius:3px;box-shadow:0 1px 4px #000b;
+}
+html body input[type=range][data-db]::-moz-range-thumb {
+  width:9px;height:22px;background:linear-gradient(#fff 44%,#68717a 45% 55%,#fff 56%);
+  border:1px solid #bbc1c6;border-radius:3px;box-shadow:0 1px 4px #000b;
+}
+html body output[for=volumeSlider],html body #exerciseLevel,html body .exercise-volume output {
+  font-variant-numeric:tabular-nums;white-space:nowrap;min-width:6em;
+}
+html body label#volumeDb {white-space:nowrap;font-variant-numeric:tabular-nums;}

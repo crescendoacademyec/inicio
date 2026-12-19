@@ -1064,9 +1064,6 @@
     let audioCtx=null;
     let masterBus=null;
     let instrumentBus=null;
-    volumeSlider.addEventListener('input',()=>{
-      if(instrumentBus) instrumentBus.gain.setTargetAtTime(Number(volumeSlider.value)/10,audioCtx.currentTime,.015);
-    });
     let sfPlayer=null;
     let sfLoading=false;
 
@@ -1076,7 +1073,6 @@
         masterBus = audioCtx.createGain();
         masterBus.gain.value = 1;
         instrumentBus = audioCtx.createGain();
-        instrumentBus.gain.value = Number(volumeSlider.value)/10;
         instrumentBus.connect(masterBus);
         const limiter = audioCtx.createDynamicsCompressor();
         limiter.threshold.setValueAtTime(-6, audioCtx.currentTime);
@@ -1086,6 +1082,7 @@
         limiter.release.setValueAtTime(0.15, audioCtx.currentTime);
         masterBus.connect(limiter);
         limiter.connect(audioCtx.destination);
+        CrescendoVolume.bind(masterBus,volumeSlider,limiter);
       }
       if(audioCtx.state==='suspended') audioCtx.resume();
       return audioCtx;
@@ -2377,7 +2374,7 @@
     scoreTempoDown.addEventListener('click', () => adjustScoreTempo(-1));
     scoreTempoUp.addEventListener('click', () => adjustScoreTempo(1));
 
-    
+
     const INTERVAL_LABELS={0:"1",1:"2m",2:"2M",3:"3m",4:"3M",5:"4J",6:"4A",7:"5J",8:"6m",9:"6M",10:"7m",11:"7M"};
     const DEGREE_LABELS={0:"1",1:"♭2",2:"2",3:"♭3",4:"3",5:"4",6:"♯4",7:"5",8:"♭6",9:"6",10:"♭7",11:"7"};
     function markerLabel(pc,rootPc){
@@ -2727,7 +2724,7 @@
     });
     const footerYearEl=document.getElementById('footerYear');
     if(footerYearEl)footerYearEl.textContent=new Date().getFullYear();
-  
+
     // Preferencias visuales de Cuerdas Frotadas
     const STRINGS_SETTINGS_KEY='cuerdasFrotadas_settings_v10';
     function saveStringsPrefs(){
@@ -2754,7 +2751,7 @@
         if(s.root&&[...rootSel.options].some(o=>o.value===s.root))rootSel.value=s.root;
         if(s.chord&&[...chordTypeSel.options].some(o=>o.value===s.chord))chordTypeSel.value=s.chord;
         if(s.scale&&[...scaleSel.options].some(o=>o.value===s.scale))scaleSel.value=s.scale;
-        if(s.volume)volumeSlider.value=s.volume;
+
         if(tutorEnabledEl&&typeof s.tutorEnabled==='boolean')tutorEnabledEl.checked=s.tutorEnabled;
         if(tutorCriterionEl&&s.tutorCriterion)tutorCriterionEl.value=s.tutorCriterion;
         if(tutorOpenStringsEl&&s.tutorOpenStrings)tutorOpenStringsEl.value=s.tutorOpenStrings;

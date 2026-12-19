@@ -213,7 +213,7 @@
       later(()=>{if(token!==generation)return;if(all){state.step=i;display(v);$('Steps').querySelectorAll('button').forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));}status('Escuchando '+v.symbol);},at*1000);
       v.notes.forEach((n,j)=>{
         const start=at+(arpeggio?j*beat*.5:0),duration=state.tab==='lines'?beat*.46:arpeggio?beat*.8:beat*3.6;
-        later(()=>{if(token!==generation)return;try{const v=sfPlayer.play(n.midi,ctx.currentTime,{gain:Number(volumeSlider.value)*.65,duration});if(v)voices.push(v);sounding.add(n.midi);highlight();}catch(error){stop();status('No se pudo reproducir el sonido. Vuelve a intentarlo.');console.warn(error);}},start*1000);
+        later(()=>{if(token!==generation)return;try{const v=sfPlayer.play(n.midi,ctx.currentTime,{gain:.65,duration});if(v)voices.push(v);sounding.add(n.midi);highlight();}catch(error){stop();status('No se pudo reproducir el sonido. Vuelve a intentarlo.');console.warn(error);}},start*1000);
         later(()=>{sounding.delete(n.midi);highlight();},(start+duration)*1000);
       });
     });

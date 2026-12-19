@@ -258,6 +258,7 @@
         limiter.release.setValueAtTime(0.15, audioCtx.currentTime);
         masterBus.connect(limiter);
         limiter.connect(audioCtx.destination);
+        CrescendoVolume.bind(masterBus,volumeSlider,limiter);
       }
       if (audioCtx.state === 'suspended') audioCtx.resume();
       return audioCtx;
@@ -526,7 +527,7 @@
       if(typeof evaluateMetroAttack==='function')evaluateMetroAttack();
       const ctx = ensureCtx();
       if (!ctx) return null;
-      const vol = parseFloat(volumeSlider.value) / 10;
+      const vol = 1;
       if (isNaN(vol) || vol <= 0) return null;
 
       if (sfPlayer) {

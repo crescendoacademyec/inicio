@@ -13,6 +13,8 @@
   <link rel="stylesheet" href="../../shared/crescendo-identity.css?v=20261213-score-toolbar">
 <link rel="stylesheet" href="../../shared/instrument-header-modes.css?v=20261030-1">
   <link rel="stylesheet" href="../../shared/score-document-heading.css?v=20261120-1">
+<link rel="stylesheet" href="../../shared/volume-meter.css?v=1">
+<script src="../../shared/volume-meter.js?v=1"></script>
 </head>
 <body>
   <header class="topbar">
@@ -166,8 +168,8 @@
             <span id="chordQualityLabel"></span>
           </div>
           <div class="sound-controls">
-            <label for="volume">Volumen</label>
-            <input type="range" id="volume" min="0" max="14" step="0.1" value="6">
+            <label for="volume" id="volumeDb" title="Volumen">0.0 dB</label>
+            <input type="range" id="volume" aria-label="Volumen" min="-60" max="12" step="0.5" value="0" data-db="volumeDb">
             <span class="sound-source-indicator" id="soundSourceIndicator">🎻 cargando...</span>
           </div>
         </div>
@@ -913,7 +915,7 @@
 <script src="../../shared/opensheetmusicdisplay-1.8.4.min.js?v=20261119-rest-placement"></script>
   <script src="../../shared/pitch-spelling.js?v=20261022-1"></script>
   <script src="js/live-staff.js?v=20261022-enharmonics-1"></script>
-  <script src="js/app.js?v=20261217-transport"></script>
+  <script src="js/app.js?v=volume-db1"></script>
   <script src="js/vibrato.js?v=20261118-musical-fixes-1"></script>
   <script src="js/metronome.js?v=20261213-visual"></script>
   <script src="js/workspace-tabs.js"></script>
